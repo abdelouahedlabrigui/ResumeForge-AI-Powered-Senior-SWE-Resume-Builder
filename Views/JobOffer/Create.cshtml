@@ -1,0 +1,48 @@
+@model JobDeconstructor.Models.JobOffer
+@{
+    ViewData["Title"] = "Add Job Offer";
+}
+
+<br>
+
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0"><i class="bi bi-briefcase-fill me-2"></i>Add New Job Offer</h4>
+            </div>
+            <form asp-action="Create" method="post">
+                @Html.AntiForgeryToken()
+                <div class="card-body row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="Company" class="form-label fw-semibold">Company *</label>
+                        <input asp-for="Company" class="form-control" placeholder="e.g. Acme Corp" required />
+                        <span asp-validation-for="Company" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Role" class="form-label fw-semibold">Role / Title *</label>
+                        <input asp-for="Role" class="form-control" placeholder="e.g. Senior Backend Engineer" required />
+                        <span asp-validation-for="Role" class="text-danger"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="Location" class="form-label fw-semibold">Location</label>
+                        <input asp-for="Location" class="form-control" placeholder="e.g. Remote / Paris, France" />
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="FullOffer" class="form-label fw-semibold">Full Job Description *</label>
+                        <small class="text-muted d-block mb-1">Paste the complete job posting text here. The more detail, the better the analysis.</small>
+                        <textarea asp-for="FullOffer" class="form-control" rows="16"
+                                  placeholder="Paste the full job description here..." required></textarea>
+                        <span asp-validation-for="FullOffer" class="text-danger"></span>
+                    </div>
+                </div>
+                <div class="card-footer d-flex gap-2 justify-content-end">
+                    <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-save me-1"></i>Save & Continue
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

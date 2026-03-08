@@ -1,0 +1,126 @@
+@model WorkExperienceViewModel
+@{
+  ViewData["Title"] = $"Create Experience – Dashboard";
+}
+
+
+
+<!-- ═══════════ MODALS ═══════════ -->
+
+<!-- Experience Modal -->
+<div class="py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-10 col-lg-8">
+      <div class="card shadow-sm border-0">
+        <div class="card-header bg-primary text-white py-3">
+          <div class="d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">
+              <i class="bi bi-briefcase-fill me-2"></i>Add Work Experience
+            </h5>
+            <a asp-action="Index" class="btn-close btn-close-white" aria-label="Close"></a>
+          </div>
+        </div>
+
+        <div class="card-body p-4">
+          <form asp-action="AddExperience" method="post">
+            @Html.AntiForgeryToken()
+
+
+            <div class="row g-3">
+              <div class="mb-3">
+                <label class="form-label">Select Profile Target</label>
+                <select asp-for="SelectedProfileId" class="form-select">
+                  @foreach (var p in Model.Profiles)
+                  {
+                    <option value="@p.Id">@p.FirstName @p.LastName</option>
+                  }
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Job Title*</label>
+                <input asp-for="@Model.NewExperience.JobTitle" class="form-control shadow-none" placeholder="e.g. Software Engineer" required />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Company*</label>
+                <input asp-for="@Model.NewExperience.Company" class="form-control shadow-none" placeholder="e.g. Tech Corp" required />
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Location</label>
+                <input asp-for="@Model.NewExperience.Location" class="form-control shadow-none" placeholder="City, Country" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Employment Type</label>
+                <select asp-for="@Model.NewExperience.EmploymentType" class="form-select shadow-none">
+                  <option value="Full-time">Full-time</option>
+                  <option value="Part-time">Part-time</option>
+                  <option value="Contract">Contract</option>
+                  <option value="Freelance">Freelance</option>
+                  <option value="Internship">Internship</option>
+                </select>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Start Date*</label>
+                <input type="date" asp-for="@Model.NewExperience.StartDate" class="form-control shadow-none" required />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-bold">End Date</label>
+                <input type="date" asp-for="@Model.NewExperience.EndDate" id="endDateField" class="form-control shadow-none" />
+              </div>
+
+              <div class="col-12">
+                <div class="form-check form-switch mt-2">
+                  <input type="checkbox" asp-for="@Model.NewExperience.IsCurrent" class="form-check-input" id="isCurrent" />
+                  <label class="form-check-label" for="isCurrent">I am currently working in this role</label>
+                </div>
+              </div>
+
+              <div class="col-12">
+                <label class="form-label fw-bold">Description / Achievements</label>
+                <textarea asp-for="@Model.NewExperience.Description" class="form-control shadow-none" rows="4"
+                          placeholder="Describe your responsibilities..."></textarea>
+              </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+              <a asp-action="Index" class="btn btn-outline-secondary px-4">Cancel</a>
+              <button type="submit" class="btn btn-primary px-5">
+                <i class="bi bi-check-lg me-1"></i> Save Experience
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      @foreach (var p in Model.Profiles)
+      {
+        <div class="card shadow-sm h-100">
+          <div class="card-body text-center">
+            <div
+              class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center mb-2"
+              style="width:56px;height:56px;font-size:1.4rem">
+              @p.FirstName[0]@p.LastName[0]
+            </div>
+            <h5 class="mb-0">@p.FirstName @p.LastName</h5>
+            <small class="text-muted">@p.Email</small>
+            @if (!string.IsNullOrEmpty(p.Location))
+            {
+              <p class="text-muted small mb-0"><i class="bi bi-geo-alt me-1"></i>@p.Location</p>
+            }
+          </div>
+          <div class="card-footer d-flex gap-2">
+            <a asp-action="Dashboard" asp-route-id="@p.Id" class="btn btn-primary flex-grow-1">
+              <i class="bi bi-person-badge me-1"></i>Dashboard
+            </a>
+            <a asp-action="Edit" asp-route-id="@p.Id" class="btn btn-outline-secondary">
+              <i class="bi bi-pencil"></i>
+            </a>
+          </div>
+        </div>
+
+      }
+    </div>
+  </div>
+</div>

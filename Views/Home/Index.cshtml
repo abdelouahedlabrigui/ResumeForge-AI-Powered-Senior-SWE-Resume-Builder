@@ -1,0 +1,91 @@
+﻿<link rel="stylesheet" href="~/css/resumeforge.css" />
+@{
+    ViewData["Title"] = "Dashboard";
+    var stats = ViewBag.Stats;
+}
+
+<div class="hero">
+    <div class="hero-content">
+        <div class="hero-badge">AI-Powered · ATS-Ready · Startup-Focused</div>
+        <h1 class="hero-title">Build Your Perfect<br><span class="accent">Senior SWE Resume</span></h1>
+        <p class="hero-sub">Intelligent resume creation with iterative AI critique from Groq &amp; Ollama.
+        Get scored, refined, and PDF-ready in minutes.</p>
+        <div class="hero-actions">
+            <a asp-controller="Resume" asp-action="Create" class="btn btn-primary btn-lg">
+                ⚡ Create New Resume
+            </a>
+            <a asp-controller="Resume" asp-action="Index" class="btn btn-outline btn-lg">
+                📋 View All Resumes
+            </a>
+        </div>
+    </div>
+    <div class="hero-visual">
+        <div class="resume-preview-card">
+            <div class="rp-header">
+                <div class="rp-avatar"></div>
+                <div>
+                    <div class="rp-name"></div>
+                    <div class="rp-title"></div>
+                </div>
+            </div>
+            <div class="rp-section-label"></div>
+            <div class="rp-line"></div>
+            <div class="rp-line short"></div>
+            <div class="rp-line"></div>
+            <div class="rp-section-label"></div>
+            <div class="rp-line short"></div>
+            <div class="rp-line"></div>
+            <div class="rp-chips">
+                <div class="rp-chip"></div>
+                <div class="rp-chip"></div>
+                <div class="rp-chip"></div>
+                <div class="rp-chip"></div>
+            </div>
+            <div class="rp-score-badge">
+                <span class="score-num">9.2</span>
+                <span class="score-label">AI Score</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="stats-bar">
+    <div class="stat-item">
+        <span class="stat-num">@stats.TotalResumes</span>
+        <span class="stat-label">Resumes Built</span>
+    </div>
+    <div class="stat-item">
+        <span class="stat-num">@stats.TotalAssessments</span>
+        <span class="stat-label">AI Assessments</span>
+    </div>
+    <div class="stat-item">
+        <span class="stat-num">@(stats.AverageScore > 0 ? stats.AverageScore.ToString("F1") : "—")</span>
+        <span class="stat-label">Avg Score / 10</span>
+    </div>
+</div>
+
+<section class="features">
+    <h2 class="section-title">How It Works</h2>
+    <div class="feature-grid">
+        <div class="feature-card">
+            <div class="feature-icon">📝</div>
+            <h3>Fill Smart Forms</h3>
+            <p>Step-by-step input forms with dynamic sections for experience, skills, education, and references.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">🤖</div>
+            <h3>Groq AI Review</h3>
+            <p>Fast LLaMA-powered assessment scores every section and identifies ATS keyword gaps instantly.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">🔄</div>
+            <h3>Ollama Iterative Critique</h3>
+            <p>Run multiple critique passes. Each iteration builds on the last, tracking your improvement score.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">📄</div>
+            <h3>ATS-Ready PDF</h3>
+            <p>Download a clean, single-column PDF optimized for applicant tracking systems and startup hiring.</p>
+        </div>
+    </div>
+</section>

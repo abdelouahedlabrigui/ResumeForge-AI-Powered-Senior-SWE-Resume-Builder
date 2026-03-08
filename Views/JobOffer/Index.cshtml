@@ -1,0 +1,75 @@
+@* ─── Views/JobOffer/Index.cshtml ─── *@
+@model List<JobDeconstructor.Models.JobOffer>
+@{
+    ViewData["Title"] = "Job Offers";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2><i class="bi bi-briefcase me-2"></i>Job Offers</h2>
+    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus me-1"></i>Add Job Offer</a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">No job offers yet. <a asp-action="Create">Add one</a> to get started.</div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var job in Model)
+        {
+            var hasAnalysis = job.Requirements.Any();
+            <div class="col-12 col-md-6 col-xl-4">
+                <div class="card shadow-sm h-100 @(hasAnalysis ? "border-success" : "")">
+                    <div class="card-header d-flex justify-content-between align-items-start">
+                        <div>
+                            <h5 class="mb-0">@job.Role</h5>
+                            <small class="text-muted">@job.Company · @job.Location</small>
+                        </div>
+                        @if (hasAnalysis)
+                        {
+                            <span class="badge bg-success"><i class="bi bi-check me-1"></i>Analysed</span>
+                        }
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted small mb-2">Added @job.CreatedAt.ToString("MMM d, yyyy")</p>
+                        @if (hasAnalysis)
+                        {
+                            <div class="d-flex flex-wrap gap-1 mb-2">
+                                <span class="badge bg-primary">@job.Requirements.Count(r => r.Category == "Hard Skill") Hard Skills</span>
+                                <span class="badge bg-success">@job.Requirements.Count(r => r.Category == "Soft Skill") Soft Skills</span>
+                                <span class="badge bg-warning text-dark">@job.Requirements.Count(r => r.IsMandatory) Mandatory</span>
+                            </div>
+                        }
+                        <p class="small text-secondary text-truncate" style="max-height:3em;overflow:hidden">
+                            @job.FullOffer[..Math.Min(150, job.FullOffer.Length)]…
+                        </p>
+                    </div>
+                    <div class="card-footer d-flex gap-2">
+                        <a asp-controller="JobAnalysis" asp-action="Analyse" asp-route-jobId="@job.Id"
+                           class="btn btn-sm btn-@(hasAnalysis?"outline-success":"primary") flex-grow-1">
+                            <i class="bi bi-cpu me-1"></i>@(hasAnalysis ? "Re-Analyse" : "Analyse")
+                        </a>
+                        @if (hasAnalysis)
+                        {
+                            <a asp-controller="JobAnalysis" asp-action="Result" asp-route-jobId="@job.Id"
+                               class="btn btn-sm btn-outline-primary flex-grow-1">
+                                <i class="bi bi-bar-chart me-1"></i>View
+                            </a>
+                            <a asp-controller="JobAnalysis" asp-action="Match" asp-route-jobId="@job.Id"
+                               class="btn btn-sm btn-info flex-grow-1">
+                                <i class="bi bi-calculator me-1"></i>Match
+                            </a>
+                        }
+                        <form asp-action="Delete" method="post" class="d-inline">
+                            <input type="hidden" name="id" value="@job.Id" />
+                            @Html.AntiForgeryToken()
+                            <button class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this job offer?')">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
