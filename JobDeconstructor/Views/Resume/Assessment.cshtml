@@ -1,0 +1,307 @@
+@model JobDeconstructor.Models.V2Models.AssessmentViewModel
+@{
+    ViewData["Title"] = "Resume Assessment";
+    var f = Model.LatestFeedback;
+    var r = Model.Resume;
+}
+
+<div class="page-header">
+    <div>
+        <h1>AI Assessment — <span class="accent">@r.FullName</span></h1>
+        <p class="page-sub">Iterative AI-powered analysis from Groq &amp; Ollama</p>
+    </div>
+    <div class="flex gap-2">
+        <a asp-action="Create" asp-route-id="@r.Id" class="btn btn-outline">✏️ Edit Resume</a>
+        <a asp-action="PreviewPdf" asp-route-id="@r.Id" target="_blank" class="btn btn-outline">👁 Preview PDF</a>
+        <a asp-action="DownloadPdf" asp-route-id="@r.Id" class="btn btn-primary">⬇ Download PDF</a>
+    </div>
+</div>
+
+<!-- ── Score Overview ─────────────────────────────────────────────── -->
+@if (f != null)
+{
+    <div class="score-overview">
+        <div class="overall-score-ring">
+            <svg viewBox="0 0 120 120" class="ring-svg">
+                <circle cx="60" cy="60" r="50" class="ring-bg" />
+                <circle cx="60" cy="60" r="50" class="ring-fill"
+                        style="stroke-dasharray: @(314 * f.OverallScore / 10) 314;" />
+            </svg>
+            <div class="ring-label">
+                <span class="ring-score">@f.OverallScore</span>
+                <span class="ring-max">/10</span>
+            </div>
+        </div>
+
+        <div class="score-breakdown">
+            @{
+                var sections = new[]
+                {
+                    ("Summary",    f.SummaryScore),
+                    ("Experience", f.ExperienceScore),
+                    ("Education",  f.EducationScore),
+                    ("Skills",     f.SkillsScore)
+                };
+            }
+            @foreach (var (label, score) in sections)
+            {
+                <div class="score-bar-item">
+                    <div class="score-bar-label">
+                        <span>@label</span>
+                        <span class="score-bar-val">@score / 10</span>
+                    </div>
+                    <div class="score-bar-track">
+                        <div class="score-bar-fill @(score >= 8 ? "fill-high" : score >= 5 ? "fill-mid" : "fill-low")"
+                             style="width: @(score * 10)%"></div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="assessment-meta">
+            <span class="meta-badge @(f.Provider == "Groq" ? "badge-groq" : "badge-ollama")">@f.Provider LLM</span>
+            <span class="meta-date">Iteration #@f.Iteration · @f.CreatedAt.ToString("MMM dd, HH:mm")</span>
+        </div>
+    </div>
+}
+else
+{
+    <div class="no-assessment-card">
+        <div class="na-icon">🤖</div>
+        <h3>No Assessment Yet</h3>
+        <p>Run an AI assessment to get detailed feedback and scores on your resume.</p>
+    </div>
+}
+
+<!-- ── Action Buttons ─────────────────────────────────────────────── -->
+<div class="assessment-actions">
+    <form asp-action="RunGroqAssessment" asp-route-id="@r.Id" method="post" style="display:inline">
+        @Html.AntiForgeryToken()
+        <button type="submit" class="btn btn-accent btn-assess" id="groqBtn">
+            <span class="btn-icon">⚡</span>
+            <div>
+                <div class="btn-title">Groq Assessment</div>
+                <div class="btn-sub">Fast LLaMA-70B critique</div>
+            </div>
+        </button>
+    </form>
+
+    <form asp-action="RunOllamaCritique" asp-route-id="@r.Id" method="post" style="display:inline">
+        @Html.AntiForgeryToken()
+        <button type="submit" class="btn btn-purple btn-assess" id="ollamaBtn">
+            <span class="btn-icon">🔄</span>
+            <div>
+                <div class="btn-title">Ollama Critique #@(Model.FeedbackHistory.Count + 1)</div>
+                <div class="btn-sub">Iterative improvement loop</div>
+            </div>
+        </button>
+    </form>
+</div>
+
+<!-- ── Detailed Feedback ──────────────────────────────────────────── -->
+@if (f != null)
+{
+    <div class="feedback-grid">
+        <!-- Summary Feedback -->
+        <div class="feedback-card">
+            <div class="fc-header">
+                <h3>📝 Summary</h3>
+                <div class="fc-score @(f.SummaryScore >= 8 ? "score-high" : f.SummaryScore >= 5 ? "score-mid" : "score-low")">@f.SummaryScore/10</div>
+            </div>
+            <p class="fc-body">@f.SummaryFeedback</p>
+            <button class="btn btn-sm btn-ghost" onclick="getSectionImprovement('summary', @Html.Raw(System.Text.Json.JsonSerializer.Serialize(r.ProfessionalSummary)), @r.Id)">
+                💡 Get Improvement Tips
+            </button>
+            <div class="improvement-result" id="improvement-summary"></div>
+        </div>
+
+        <!-- Experience Feedback -->
+        <div class="feedback-card">
+            <div class="fc-header">
+                <h3>💼 Experience</h3>
+                <div class="fc-score @(f.ExperienceScore >= 8 ? "score-high" : f.ExperienceScore >= 5 ? "score-mid" : "score-low")">@f.ExperienceScore/10</div>
+            </div>
+            <p class="fc-body">@f.ExperienceFeedback</p>
+            @{
+                var expContent = string.Join("\n", r.V2WorkExperiences.Select(w => $"{w.JobTitle} @ {w.CompanyName}: {w.Responsibilities}"));
+            }
+            <button class="btn btn-sm btn-ghost" onclick="getSectionImprovement('experience', @Html.Raw(System.Text.Json.JsonSerializer.Serialize(expContent)), @r.Id)">
+                💡 Get Improvement Tips
+            </button>
+            <div class="improvement-result" id="improvement-experience"></div>
+        </div>
+
+        <!-- Education Feedback -->
+        <div class="feedback-card">
+            <div class="fc-header">
+                <h3>🎓 Education</h3>
+                <div class="fc-score @(f.EducationScore >= 8 ? "score-high" : f.EducationScore >= 5 ? "score-mid" : "score-low")">@f.EducationScore/10</div>
+            </div>
+            <p class="fc-body">@f.EducationFeedback</p>
+        </div>
+
+        <!-- Skills Feedback -->
+        <div class="feedback-card">
+            <div class="fc-header">
+                <h3>⚙️ Skills</h3>
+                <div class="fc-score @(f.SkillsScore >= 8 ? "score-high" : f.SkillsScore >= 5 ? "score-mid" : "score-low")">@f.SkillsScore/10</div>
+            </div>
+            <p class="fc-body">@f.SkillsFeedback</p>
+            @{
+                var skillContent = string.Join(", ", r.V2Skills.Select(s => s.Name));
+            }
+            <button class="btn btn-sm btn-ghost" onclick="getSectionImprovement('skills', @Html.Raw(System.Text.Json.JsonSerializer.Serialize(skillContent)), @r.Id)">
+                💡 Get Improvement Tips
+            </button>
+            <div class="improvement-result" id="improvement-skills"></div>
+        </div>
+    </div>
+
+    <!-- Recommendations & ATS -->
+    <div class="recs-grid">
+        <div class="recs-card">
+            <h3>💬 General Recommendations</h3>
+            <div class="recs-content">
+                @foreach (var line in (f.GeneralRecommendations ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    <p class="rec-item">@line</p>
+                }
+            </div>
+        </div>
+
+        <div class="recs-card">
+            <h3>🎯 ATS Optimization</h3>
+            <p class="recs-content">@f.AtsFeedback</p>
+
+            @if (!string.IsNullOrEmpty(f.MissingKeywords))
+            {
+                <h4 class="mt-4">Missing Keywords</h4>
+                <div class="keyword-cloud">
+                    @foreach (var kw in f.MissingKeywords.Split(',').Where(k => !string.IsNullOrWhiteSpace(k)))
+                    {
+                        <span class="keyword-tag missing">@kw.Trim()</span>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+}
+
+<!-- ── Score History Chart ────────────────────────────────────────── -->
+@if (Model.ScoreHistory.Count > 1)
+{
+    <div class="chart-section">
+        <h3>📈 Score Improvement History</h3>
+        <div class="score-chart" id="scoreChart">
+            <canvas id="historyCanvas" width="800" height="200"></canvas>
+        </div>
+    </div>
+}
+
+<!-- ── Feedback History Table ─────────────────────────────────────── -->
+@if (Model.FeedbackHistory.Any())
+{
+    <div class="history-section">
+        <h3>🕐 Assessment History</h3>
+        <table class="history-table">
+            <thead>
+                <tr>
+                    <th>Iteration</th>
+                    <th>Provider</th>
+                    <th>Summary</th>
+                    <th>Experience</th>
+                    <th>Skills</th>
+                    <th>Overall</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var fb in Model.FeedbackHistory.OrderByDescending(f => f.Iteration))
+                {
+                    <tr>
+                        <td><span class="iter-badge">#@fb.Iteration</span></td>
+                        <td><span class="provider-badge @(fb.Provider == "Groq" ? "badge-groq" : "badge-ollama")">@fb.Provider</span></td>
+                        <td><span class="score-pill @(fb.SummaryScore >= 8 ? "pill-high" : fb.SummaryScore >= 5 ? "pill-mid" : "pill-low")">@fb.SummaryScore</span></td>
+                        <td><span class="score-pill @(fb.ExperienceScore >= 8 ? "pill-high" : fb.ExperienceScore >= 5 ? "pill-mid" : "pill-low")">@fb.ExperienceScore</span></td>
+                        <td><span class="score-pill @(fb.SkillsScore >= 8 ? "pill-high" : fb.SkillsScore >= 5 ? "pill-mid" : "pill-low")">@fb.SkillsScore</span></td>
+                        <td><strong>@fb.OverallScore/10</strong></td>
+                        <td class="date-col">@fb.CreatedAt.ToString("MMM dd, HH:mm")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@section Scripts {
+<script>
+    const scoreHistory = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+        Model.ScoreHistory.Select(s => new { s.Iteration, s.Score, Date = s.Date.ToString("MMM dd") })
+    ));
+
+    async function getSectionImprovement(section, content, resumeId) {
+        const resultDiv = document.getElementById('improvement-' + section);
+        resultDiv.innerHTML = '<span class="loading-dots">Analyzing<span>.</span><span>.</span><span>.</span></span>';
+
+        try {
+            const resp = await fetch('/Resume/GetSectionImprovement', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `id=${resumeId}&section=${section}&content=${encodeURIComponent(content)}&__RequestVerificationToken=${document.querySelector('[name=__RequestVerificationToken]')?.value || ''}`
+            });
+            const data = await resp.json();
+            resultDiv.innerHTML = `<div class="improvement-text">${data.suggestions.replace(/\n/g, '<br>')}</div>`;
+        } catch (e) {
+            resultDiv.innerHTML = '<span class="error-text">Could not get suggestions. Is Ollama running?</span>';
+        }
+    }
+
+    // Draw score history chart
+    if (scoreHistory.length > 1) {
+        const canvas = document.getElementById('historyCanvas');
+        if (canvas) {
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width, h = canvas.height;
+            const pad = { t: 20, r: 30, b: 40, l: 40 };
+            const cw = w - pad.l - pad.r, ch = h - pad.t - pad.b;
+
+            ctx.clearRect(0, 0, w, h);
+
+            // Grid
+            ctx.strokeStyle = '#e5e7eb';
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= 10; i++) {
+                const y = pad.t + ch - (i / 10) * ch;
+                ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + cw, y); ctx.stroke();
+                ctx.fillStyle = '#9ca3af'; ctx.font = '11px Inter';
+                ctx.fillText(i, pad.l - 28, y + 4);
+            }
+
+            // Line
+            const step = cw / (scoreHistory.length - 1);
+            ctx.strokeStyle = '#2563eb';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            scoreHistory.forEach((pt, i) => {
+                const x = pad.l + i * step;
+                const y = pad.t + ch - (pt.Score / 10) * ch;
+                i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+            });
+            ctx.stroke();
+
+            // Dots + labels
+            scoreHistory.forEach((pt, i) => {
+                const x = pad.l + i * step;
+                const y = pad.t + ch - (pt.Score / 10) * ch;
+                ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2);
+                ctx.fillStyle = '#2563eb'; ctx.fill();
+                ctx.fillStyle = '#1e293b'; ctx.font = 'bold 11px Inter';
+                ctx.fillText(pt.Score, x - 6, y - 10);
+                ctx.fillStyle = '#9ca3af'; ctx.font = '10px Inter';
+                ctx.fillText(pt.Date, x - 18, h - 6);
+            });
+        }
+    }
+</script>
+<input type="hidden" name="__RequestVerificationToken" value="" />
+}

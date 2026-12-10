@@ -1,0 +1,48 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-paper text-ink font-body antialiased;
+  }
+  ::selection {
+    @apply bg-brass/30;
+  }
+  *:focus-visible {
+    outline: 2px solid #0f2a2e;
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  .prose-ledger p {
+    @apply mb-3 leading-relaxed text-[15px] text-ink/90;
+  }
+  .prose-ledger h1,
+  .prose-ledger h2,
+  .prose-ledger h3 {
+    @apply font-display font-medium text-pine mt-5 mb-2;
+  }
+  .prose-ledger code {
+    @apply bg-pine/5 text-pine2 px-1 py-0.5 rounded-sm font-mono text-[13px];
+  }
+  .prose-ledger pre {
+    @apply bg-ink text-paper rounded-md p-4 overflow-x-auto text-[13px] font-mono my-3;
+  }
+  .prose-ledger pre code {
+    @apply bg-transparent text-paper p-0;
+  }
+  .prose-ledger ul {
+    @apply list-disc pl-5 mb-3 space-y-1;
+  }
+  .prose-ledger a {
+    @apply text-brass2 underline decoration-brass/40 underline-offset-2 hover:decoration-brass2;
+  }
+  .prose-ledger blockquote {
+    @apply border-l-2 border-brass pl-3 italic text-slate my-3;
+  }
+}

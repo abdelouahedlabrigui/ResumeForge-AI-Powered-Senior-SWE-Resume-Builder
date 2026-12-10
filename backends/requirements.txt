@@ -1,0 +1,9 @@
+sqlalchemy
+fastapi
+httpx
+uvicorn
+dotenv
+python-multipart
+pyodbc
+serpapi
+sqlalchemy[asyncio]

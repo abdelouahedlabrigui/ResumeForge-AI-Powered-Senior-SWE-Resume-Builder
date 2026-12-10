@@ -1,0 +1,541 @@
+@model UserProfile
+@{
+    ViewData["Title"] = $"{Model.FirstName} {Model.LastName} – Dashboard";
+    var sections = new[] { "Experience", "Education", "Skills", "Certifications", "Languages", "Interests", "Position" };
+}
+
+<div class="row g-3">
+    <br>
+    <!-- ── Header ── -->
+    <div class="col-12">
+        <div class="card shadow-sm border-0 bg-dark text-white">
+            <div class="card-body d-flex align-items-center gap-3 p-4">
+                <div class="rounded-circle bg-info d-flex align-items-center justify-content-center"
+                     style="width:64px;height:64px;font-size:1.8rem">
+                    @Model.FirstName[0]@Model.LastName[0]
+                </div>
+                <div class="flex-grow-1">
+                    <h2 class="mb-0 fw-bold">@Model.FirstName @Model.LastName</h2>
+                    <small class="text-muted">@Model.Email &nbsp;|&nbsp; @Model.Location</small>
+                </div>
+                <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-light btn-sm">
+                    <i class="bi bi-pencil"></i> Edit Info
+                </a>
+                <a asp-action="Projects" asp-route-userProfileId="@Model.Id" class="btn btn-outline-light btn-sm">
+                    <i class="bi bi-kanban me-1"></i>Projects (@Model.Projects.Count)
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── LLM Feedback Panel ── -->
+    <div class="col-12">
+        <div class="card shadow-sm border-info">
+            <div class="card-header bg-info text-dark fw-bold">
+                <i class="bi bi-robot me-2"></i>AI Resume Feedback
+            </div>
+            <div class="card-body">
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-5">
+                        <label class="form-label fw-semibold">Sections to review</label>
+                        <div class="d-flex flex-wrap gap-2">
+                            @foreach (var s in sections)
+                            {
+                                <div class="form-check">
+                                    <input class="form-check-input section-cb" type="checkbox" value="@s" id="cb_@s" checked />
+                                    <label class="form-check-label" for="cb_@s">@s</label>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Model</label>
+                        <select id="llmModel" class="form-select form-select-sm">
+                            <option value="qwen3:0.6b">qwen3:0.6b (fast)</option>
+                            <option value="gemma2:2b">gemma2:2b</option>
+                            <option value="llama3.2:1b">llama3.2:1b</option>
+                            <option value="mistral:7b">mistral:7b (slow)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label fw-semibold">Target Job (optional)</label>
+                        <select id="targetJob" class="form-select form-select-sm">
+                            <option value="">— General feedback —</option>
+                            @* Populated via JS from API *@
+                        </select>
+                    </div>
+                    <div class="col-md-2 d-grid">
+                        <button id="btnFeedback" class="btn btn-info fw-bold">
+                            <i class="bi bi-stars me-1"></i>Get Feedback
+                        </button>
+                    </div>
+                </div>
+                <div id="feedbackSpinner" class="d-none mt-3 text-center">
+                    <div class="spinner-border text-info"></div>
+                    <p class="mt-2 text-muted">LLM thinking… this may take 30–90 seconds.</p>
+                </div>
+                <div id="feedbackResult" class="mt-3 d-none">
+                    <div class="border rounded p-3 bg-light" id="feedbackText" style="white-space:pre-wrap;font-family:inherit"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── EXPERIENCE ── -->
+    <div class="col-12 col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header d-flex justify-content-between align-items-center bg-primary text-white">
+                <span><i class="bi bi-briefcase me-2"></i>Work Experience</span>
+                <button class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#expModal">
+                    <i class="bi bi-plus"></i>
+                </button>
+            </div>
+            <div class="card-body p-0">
+                @if (!Model.Experiences.Any())
+                {
+                    <p class="text-muted p-3 mb-0">No experience added yet.</p>
+                }
+                else
+                {
+                    <ul class="list-group list-group-flush">
+                        @foreach (var exp in Model.Experiences.OrderByDescending(e => e.StartDate))
+                        {
+                            <li class="list-group-item">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <strong>@exp.JobTitle</strong>
+                                        <span class="text-muted"> · @exp.Company</span>
+                                        <br/>
+                                        <small class="text-muted">
+                                            @exp.StartDate.ToString("MMM yyyy") –
+                                            @(exp.IsCurrent ? "Present" : exp.EndDate?.ToString("MMM yyyy"))
+                                            @if (!string.IsNullOrEmpty(exp.Location)) { <span> · @exp.Location</span> }
+                                        </small>
+                                        @if (!string.IsNullOrEmpty(exp.Description))
+                                        {
+                                            <p class="mb-0 mt-1 small text-secondary">@exp.Description</p>
+                                        }
+                                    </div>
+                                    <form asp-action="DeleteExperience" method="post" class="ms-2">
+                                        <input type="hidden" name="id" value="@exp.Id" />
+                                        <input type="hidden" name="profileId" value="@Model.Id" />
+                                        @Html.AntiForgeryToken()
+                                        <button class="btn btn-sm btn-outline-danger" title="Delete">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- ── EDUCATION ── -->
+    <div class="col-12 col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header d-flex justify-content-between align-items-center bg-success text-white">
+                <span><i class="bi bi-mortarboard me-2"></i>Education</span>
+                <button class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#eduModal">
+                    <i class="bi bi-plus"></i>
+                </button>
+            </div>
+            <div class="card-body p-0">
+                @if (!Model.Educations.Any())
+                {
+                    <p class="text-muted p-3 mb-0">No education added yet.</p>
+                }
+                else
+                {
+                    <ul class="list-group list-group-flush">
+                        @foreach (var edu in Model.Educations.OrderByDescending(e => e.EndYear))
+                        {
+                            <li class="list-group-item">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <strong>@edu.Degree</strong> @if (!string.IsNullOrEmpty(edu.FieldOfStudy)) { <span>in @edu.FieldOfStudy</span> }
+                                        <br/>
+                                        <span class="text-muted">@edu.Institution</span>
+                                        <small class="text-muted"> · @edu.EndYear</small>
+                                        @if (!string.IsNullOrEmpty(edu.GPA)) { <small class="text-muted"> · GPA @edu.GPA</small> }
+                                    </div>
+                                    <form asp-action="DeleteEducation" method="post" class="ms-2">
+                                        <input type="hidden" name="id" value="@edu.Id" />
+                                        <input type="hidden" name="profileId" value="@Model.Id" />
+                                        @Html.AntiForgeryToken()
+                                        <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- ── SKILLS ── -->
+    <div class="col-12 col-lg-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header d-flex justify-content-between align-items-center" style="background:#6f42c1;color:white">
+                <span><i class="bi bi-lightning me-2"></i>Skills</span>
+                <button class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#skillModal">
+                    <i class="bi bi-plus"></i>
+                </button>
+            </div>
+            <div class="card-body">
+                @foreach (var grp in Model.Skills.GroupBy(s => s.Category))
+                {
+                    <p class="fw-semibold mb-1 small text-uppercase text-muted">@grp.Key</p>
+                    <div class="d-flex flex-wrap gap-1 mb-2">
+                        @foreach (var sk in grp)
+                        {
+                            <span class="badge bg-purple d-flex align-items-center gap-1"
+                                  style="background:#6f42c1">
+                                @sk.Name
+                                <form asp-action="DeleteSkill" method="post" class="d-inline m-0 p-0">
+                                    <input type="hidden" name="id" value="@sk.Id" />
+                                    <input type="hidden" name="profileId" value="@Model.Id" />
+                                    @Html.AntiForgeryToken()
+                                    <button class="btn btn-sm p-0 text-white border-0" style="line-height:1;font-size:.65rem">×</button>
+                                </form>
+                            </span>
+                        }
+                    </div>
+                }
+                @if (!Model.Skills.Any()) { <p class="text-muted">No skills yet.</p> }
+            </div>
+        </div>
+    </div>
+
+    <!-- ── CERTIFICATIONS ── -->
+    <div class="col-12 col-lg-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header d-flex justify-content-between align-items-center bg-warning">
+                <span><i class="bi bi-patch-check me-2"></i>Certifications</span>
+                <button class="btn btn-sm btn-dark" data-bs-toggle="modal" data-bs-target="#certModal">
+                    <i class="bi bi-plus"></i>
+                </button>
+            </div>
+            <div class="card-body p-0">
+                <ul class="list-group list-group-flush">
+                    @foreach (var c in Model.Certifications)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-start">
+                            <div>
+                                <strong>@c.Name</strong><br/>
+                                <small class="text-muted">@c.IssuingOrg · @c.IssueDate?.ToString("MMM yyyy")</small>
+                            </div>
+                            <form asp-action="DeleteCertification" method="post">
+                                <input type="hidden" name="id" value="@c.Id" />
+                                <input type="hidden" name="profileId" value="@Model.Id" />
+                                @Html.AntiForgeryToken()
+                                <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </li>
+                    }
+                    @if (!Model.Certifications.Any()) { <li class="list-group-item text-muted">No certifications yet.</li> }
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── LANGUAGES + INTERESTS + POSITIONS ── -->
+    <div class="col-12 col-lg-4">
+        <!-- Languages -->
+        <div class="card shadow-sm mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center bg-secondary text-white">
+                <span><i class="bi bi-translate me-2"></i>Languages</span>
+                <button class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#langModal"><i class="bi bi-plus"></i></button>
+            </div>
+            <div class="card-body py-2 px-3 d-flex flex-wrap gap-1">
+                @foreach (var l in Model.Languages)
+                {
+                    <span class="badge bg-secondary">@l.Name <small>(@l.Proficiency)</small>
+                        <form asp-action="DeleteLanguage" method="post" class="d-inline">
+                            <input type="hidden" name="id" value="@l.Id"/>
+                            <input type="hidden" name="profileId" value="@Model.Id"/>
+                            @Html.AntiForgeryToken()
+                            <button class="btn p-0 text-white border-0" style="font-size:.65rem">×</button>
+                        </form>
+                    </span>
+                }
+                @if (!Model.Languages.Any()) { <span class="text-muted small">None added.</span> }
+            </div>
+        </div>
+        <!-- Interests -->
+        <div class="card shadow-sm mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center" style="background:#0dcaf0">
+                <span><i class="bi bi-heart me-2"></i>Interests</span>
+                <button class="btn btn-sm btn-dark" data-bs-toggle="modal" data-bs-target="#intModal"><i class="bi bi-plus"></i></button>
+            </div>
+            <div class="card-body py-2 px-3 d-flex flex-wrap gap-1">
+                @foreach (var i in Model.Interests)
+                {
+                    <span class="badge" style="background:#0dcaf0;color:#000">@i.Name
+                        <form asp-action="DeleteInterest" method="post" class="d-inline">
+                            <input type="hidden" name="id" value="@i.Id"/>
+                            <input type="hidden" name="profileId" value="@Model.Id"/>
+                            @Html.AntiForgeryToken()
+                            <button class="btn p-0 border-0" style="font-size:.65rem">×</button>
+                        </form>
+                    </span>
+                }
+                @if (!Model.Interests.Any()) { <span class="text-muted small">None added.</span> }
+            </div>
+        </div>
+        <!-- Desired Positions -->
+        <div class="card shadow-sm">
+            <div class="card-header d-flex justify-content-between align-items-center bg-dark text-white">
+                <span><i class="bi bi-crosshair me-2"></i>Desired Positions</span>
+                <button class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#posModal"><i class="bi bi-plus"></i></button>
+            </div>
+            <div class="card-body p-0">
+                <ul class="list-group list-group-flush">
+                    @foreach (var d in Model.DesiredPositions)
+                    {
+                        <li class="list-group-item d-flex justify-content-between">
+                            <div>
+                                <strong>@d.Title</strong> <small class="text-muted">@d.Industry · @d.EmploymentType</small>
+                                @if (!string.IsNullOrEmpty(d.CareerObjective)) { <p class="mb-0 small text-secondary">@d.CareerObjective</p> }
+                            </div>
+                            <form asp-action="DeletePosition" method="post">
+                                <input type="hidden" name="id" value="@d.Id"/>
+                                <input type="hidden" name="profileId" value="@Model.Id"/>
+                                @Html.AntiForgeryToken()
+                                <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </li>
+                    }
+                    @if (!Model.DesiredPositions.Any()) { <li class="list-group-item text-muted">None added.</li> }
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════ MODALS ═══════════ -->
+
+<!-- Experience Modal -->
+<div class="modal fade" id="expModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title"><i class="bi bi-briefcase me-2"></i>Add Experience</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <form asp-action="AddExperience" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="profileId" value="@Model.Id" />
+        <div class="modal-body row g-2">
+          <div class="col-6"><label class="form-label">Job Title*</label><input name="JobTitle" class="form-control" required /></div>
+          <div class="col-6"><label class="form-label">Company*</label><input name="Company" class="form-control" required /></div>
+          <div class="col-6"><label class="form-label">Location</label><input name="Location" class="form-control" /></div>
+          <div class="col-6"><label class="form-label">Type</label>
+            <select name="EmploymentType" class="form-select">
+              <option>Full-time</option><option>Part-time</option><option>Contract</option><option>Freelance</option><option>Internship</option>
+            </select>
+          </div>
+          <div class="col-6"><label class="form-label">Start Date*</label><input type="date" name="StartDate" class="form-control" required /></div>
+          <div class="col-6"><label class="form-label">End Date</label><input type="date" name="EndDate" class="form-control" /></div>
+          <div class="col-12 form-check ms-1"><input type="checkbox" name="IsCurrent" class="form-check-input" id="isCurrent" /><label class="form-check-label" for="isCurrent">Currently working here</label></div>
+          <div class="col-12"><label class="form-label">Description / Achievements</label><textarea name="Description" class="form-control" rows="3"></textarea></div>
+        </div>
+        <div class="modal-footer"><button type="submit" class="btn btn-primary">Add</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Education Modal -->
+<div class="modal fade" id="eduModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-success text-white">
+        <h5 class="modal-title"><i class="bi bi-mortarboard me-2"></i>Add Education</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <form asp-action="AddEducation" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="profileId" value="@Model.Id" />
+        <div class="modal-body row g-2">
+          <div class="col-12"><label class="form-label">Institution*</label><input name="Institution" class="form-control" required /></div>
+          <div class="col-6"><label class="form-label">Degree*</label><input name="Degree" class="form-control" placeholder="Bachelor of Science" required /></div>
+          <div class="col-6"><label class="form-label">Field of Study</label><input name="FieldOfStudy" class="form-control" /></div>
+          <div class="col-4"><label class="form-label">Start Year</label><input type="number" name="StartYear" class="form-control" min="1950" max="2030" /></div>
+          <div class="col-4"><label class="form-label">End Year</label><input type="number" name="EndYear" class="form-control" min="1950" max="2030" /></div>
+          <div class="col-4"><label class="form-label">GPA</label><input name="GPA" class="form-control" placeholder="3.8" /></div>
+        </div>
+        <div class="modal-footer"><button type="submit" class="btn btn-success">Add</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Skill Modal -->
+<div class="modal fade" id="skillModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header text-white" style="background:#6f42c1">
+        <h5 class="modal-title"><i class="bi bi-lightning me-2"></i>Add Skill</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <form asp-action="AddSkill" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="profileId" value="@Model.Id" />
+        <div class="modal-body row g-2">
+          <div class="col-8"><label class="form-label">Skill Name*</label><input name="Name" class="form-control" required /></div>
+          <div class="col-4"><label class="form-label">Years</label><input type="number" name="YearsOfExperience" class="form-control" min="0" value="0" /></div>
+          <div class="col-6"><label class="form-label">Category</label>
+            <select name="Category" class="form-select">
+              <option>Technical</option><option>Tool</option><option>Framework</option><option>Soft Skill</option><option>Domain</option>
+            </select>
+          </div>
+          <div class="col-6"><label class="form-label">Proficiency</label>
+            <select name="Proficiency" class="form-select">
+              <option>Beginner</option><option>Intermediate</option><option>Advanced</option><option>Expert</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer"><button type="submit" class="btn" style="background:#6f42c1;color:white">Add</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Certification Modal -->
+<div class="modal fade" id="certModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-warning">
+        <h5 class="modal-title"><i class="bi bi-patch-check me-2"></i>Add Certification</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form asp-action="AddCertification" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="profileId" value="@Model.Id" />
+        <div class="modal-body row g-2">
+          <div class="col-12"><label class="form-label">Certification Name*</label><input name="Name" class="form-control" required /></div>
+          <div class="col-6"><label class="form-label">Issuing Organization</label><input name="IssuingOrg" class="form-control" /></div>
+          <div class="col-6"><label class="form-label">License Number</label><input name="LicenseNumber" class="form-control" /></div>
+          <div class="col-6"><label class="form-label">Issue Date</label><input type="date" name="IssueDate" class="form-control" /></div>
+          <div class="col-6"><label class="form-label">Expiry Date</label><input type="date" name="ExpirationDate" class="form-control" /></div>
+          <div class="col-12"><label class="form-label">Credential URL</label><input name="CredentialUrl" class="form-control" /></div>
+        </div>
+        <div class="modal-footer"><button type="submit" class="btn btn-warning">Add</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Language Modal -->
+<div class="modal fade" id="langModal" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content">
+      <div class="modal-header bg-secondary text-white">
+        <h5 class="modal-title"><i class="bi bi-translate me-2"></i>Add Language</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <form asp-action="AddLanguage" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="profileId" value="@Model.Id" />
+        <div class="modal-body">
+          <label class="form-label">Language*</label><input name="Name" class="form-control mb-2" required />
+          <label class="form-label">Proficiency</label>
+          <select name="Proficiency" class="form-select">
+            <option>Native</option><option>Professional</option><option>Conversational</option><option>Elementary</option>
+          </select>
+        </div>
+        <div class="modal-footer"><button type="submit" class="btn btn-secondary">Add</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Interest Modal -->
+<div class="modal fade" id="intModal" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content">
+      <div class="modal-header" style="background:#0dcaf0">
+        <h5 class="modal-title"><i class="bi bi-heart me-2"></i>Add Interest</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form asp-action="AddInterest" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="profileId" value="@Model.Id" />
+        <div class="modal-body">
+          <label class="form-label">Interest*</label><input name="Name" class="form-control mb-2" required />
+          <label class="form-label">Description</label><input name="Description" class="form-control" />
+        </div>
+        <div class="modal-footer"><button type="submit" class="btn" style="background:#0dcaf0">Add</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Position Modal -->
+<div class="modal fade" id="posModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-dark text-white">
+        <h5 class="modal-title"><i class="bi bi-crosshair me-2"></i>Add Desired Position</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <form asp-action="AddPosition" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="profileId" value="@Model.Id" />
+        <div class="modal-body row g-2">
+          <div class="col-8"><label class="form-label">Title*</label><input name="Title" class="form-control" required /></div>
+          <div class="col-4"><label class="form-label">Industry</label><input name="Industry" class="form-control" /></div>
+          <div class="col-6">
+            <label class="form-label">Type</label>
+            <select name="EmploymentType" class="form-select">
+              <option>Full-time</option><option>Part-time</option><option>Remote</option><option>Hybrid</option><option>Contract</option>
+            </select>
+          </div>
+          <div class="col-6"><label class="form-label">Expected Salary</label><input name="ExpectedSalary" class="form-control" placeholder="$80k–$100k" /></div>
+          <div class="col-12"><label class="form-label">Career Objective</label><textarea name="CareerObjective" class="form-control" rows="2"></textarea></div>
+        </div>
+        <div class="modal-footer"><button type="submit" class="btn btn-dark">Add</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+@section Scripts {
+<script>
+    const profileId = '@Model.Id';
+
+    // Populate job dropdown
+    fetch('/JobOffer/ListJson').then(r => r.json()).then(jobs => {
+        const sel = document.getElementById('targetJob');
+        jobs.forEach(j => {
+            const opt = document.createElement('option');
+            opt.value = j.id; opt.textContent = `${j.role}  ${j.company}`;
+            sel.appendChild(opt);
+        });
+    });
+
+    document.getElementById('btnFeedback').addEventListener('click', async () => {
+        const sections = [...document.querySelectorAll('.section-cb:checked')].map(c => c.value);
+        const model    = document.getElementById('llmModel').value;
+        const jobId    = document.getElementById('targetJob').value || null;
+
+        document.getElementById('feedbackSpinner').classList.remove('d-none');
+        document.getElementById('feedbackResult').classList.add('d-none');
+
+        const resp = await fetch('/UserProfile/GetFeedback', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userProfileId: profileId, sections, model, jobId })
+        });
+        const data = await resp.json();
+
+        document.getElementById('feedbackSpinner').classList.add('d-none');
+        document.getElementById('feedbackText').textContent = data.success ? data.feedback : `Error: ${data.error}`;
+        document.getElementById('feedbackResult').classList.remove('d-none');
+    });
+</script>
+}

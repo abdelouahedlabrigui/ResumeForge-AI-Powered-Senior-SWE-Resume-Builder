@@ -1,0 +1,79 @@
+@model JobDeconstructor.Models.JobOffer
+@{
+    ViewData["Title"] = $"Analyse – {Model.Role}";
+    var models = (string[])ViewBag.AvailableModels;
+    var selectedModel = (string)ViewBag.SelectedModel;
+}
+
+<br>
+
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-7">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-dark text-white">
+                <h4 class="mb-0"><i class="bi bi-cpu me-2 text-info"></i>Reverse-Engineer Job Description</h4>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <strong>@Model.Role</strong> at @Model.Company
+                    @if (!string.IsNullOrEmpty(Model.Location)) { <span>· @Model.Location</span> }
+                </div>
+
+                <div class="border rounded p-3 bg-light mb-4" style="max-height:200px;overflow-y:auto;font-size:.9rem">
+                    @Model.FullOffer
+                </div>
+
+                <form asp-action="RunAnalysis" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="jobId" value="@Model.Id" />
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Select Ollama Model</label>
+                        <div class="row g-2">
+                            @foreach (var m in models)
+                            {
+                                <div class="col-6 col-md-3">
+                                    <input type="radio" class="btn-check" name="model" id="m_@m"
+                                           value="@m" @(m == selectedModel ? "checked" : "") />
+                                    <label class="btn btn-outline-primary w-100" for="m_@m">@m</label>
+                                </div>
+                            }
+                        </div>
+                        <small class="text-muted mt-1 d-block">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Smaller models are faster but may miss nuance. Make sure the model is pulled in Ollama first.
+                        </small>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-lg btn-primary" id="btnAnalyse">
+                            <i class="bi bi-stars me-2"></i>Run Analysis Pipeline
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card mt-3 border-secondary">
+            <div class="card-body">
+                <h6 class="fw-bold"><i class="bi bi-diagram-3 me-2"></i>What happens during analysis?</h6>
+                <ol class="mb-0 small text-muted">
+                    <li>Raw job text is sent to the selected Ollama model.</li>
+                    <li>A structured prompt instructs the LLM to act as a <em>Functional Parser</em>.</li>
+                    <li>The LLM extracts Hard Skills, Soft Skills, Tools, Education, Experience, and Certifications with importance weights.</li>
+                    <li>Implicit priorities and company persona (tone, mission) are inferred.</li>
+                    <li>Results are normalised into <code>job_requirements</code> and <code>job_persona</code> tables.</li>
+                    <li>You can then run a weighted match score against any user profile.</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.querySelector('form').addEventListener('submit', () => {
+    const btn = document.getElementById('btnAnalyse');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Analysing… (may take 30–120s)';
+});
+</script>
+}

@@ -1,0 +1,297 @@
+@model JobDeconstructor.Models.JobOffer
+@{
+    ViewData["Title"] = "Add Job Offer";
+}
+
+<br>
+
+<div class="row g-4 align-items-start">
+    <div class="col-12 col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0"><i class="bi bi-briefcase-fill me-2"></i>Add New Job Offer</h4>
+            </div>
+            <form id="create-job-offer-form" asp-action="Create" method="post">
+                @Html.AntiForgeryToken()
+                <div class="card-body row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="Company" class="form-label fw-semibold">Company *</label>
+                        <input asp-for="Company" class="form-control" placeholder="e.g. Acme Corp" required />
+                        <span asp-validation-for="Company" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Role" class="form-label fw-semibold">Role / Title *</label>
+                        <input asp-for="Role" class="form-control" placeholder="e.g. Senior Backend Engineer" required />
+                        <span asp-validation-for="Role" class="text-danger"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="Location" class="form-label fw-semibold">Location</label>
+                        <input asp-for="Location" class="form-control" placeholder="e.g. Remote / Paris, France" />
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="FullOffer" class="form-label fw-semibold">Full Job Description *</label>
+                        <small class="text-muted d-block mb-1">Paste the complete job posting text here. The more detail, the better the analysis.</small>
+                        <div class="d-flex flex-wrap align-items-end gap-2 mb-2">
+                            <div>
+                                <label for="description-language" class="form-label mb-1">Description language</label>
+                                <select id="description-language" class="form-select">
+                                    <option value="auto">Detect automatically</option>
+                                    <option value="Arabic">Arabic</option>
+                                    <option value="English">English</option>
+                                    <option value="French">French</option>
+                                    <option value="German">German</option>
+                                    <option value="Portuguese">Portuguese</option>
+                                    <option value="Spanish">Spanish</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <button id="translate-description-button"
+                                    type="button"
+                                    class="btn btn-outline-primary"
+                                    data-translate-url="@Url.Action("TranslateDescription", "JobOffer")">
+                                <i class="bi bi-translate me-1"></i>Translate to English
+                            </button>
+                            <span id="translation-status" class="small text-muted" role="status" aria-live="polite"></span>
+                        </div>
+                        <textarea asp-for="FullOffer" class="form-control" rows="16"
+                                  placeholder="Paste the full job description here..." required></textarea>
+                        <span asp-validation-for="FullOffer" class="text-danger"></span>
+                    </div>
+                </div>
+                <div class="card-footer d-flex gap-2 justify-content-end">
+                    <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-save me-1"></i>Save & Continue
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-header">
+                <h4 class="mb-0"><i class="bi bi-search me-2"></i>Find a Job Offer</h4>
+            </div>
+            <div class="card-body">
+                <form id="job-search-form" data-search-url="@Url.Action("Search", "JobOffer")">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label for="search-title" class="form-label fw-semibold">Title</label>
+                            <input id="search-title" name="title" class="form-control" placeholder="e.g. AI Engineer" />
+                        </div>
+                        <div class="col-md-6">
+                            <label for="search-company" class="form-label fw-semibold">Company</label>
+                            <input id="search-company" name="companyName" class="form-control" placeholder="e.g. Acme" />
+                        </div>
+                        <div class="col-md-6">
+                            <label for="search-location" class="form-label fw-semibold">Location</label>
+                            <input id="search-location" name="location" class="form-control" placeholder="e.g. Rabat" />
+                        </div>
+                        <div class="col-12 d-flex justify-content-end">
+                            <button id="job-search-button" type="submit" class="btn btn-primary">
+                                <i class="bi bi-search me-1"></i>Search jobs
+                            </button>
+                        </div>
+                    </div>
+                </form>
+                <div id="job-search-status" class="mt-3" role="status" aria-live="polite"></div>
+                <div id="job-search-results" class="d-grid gap-3 mt-3"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const searchForm = document.getElementById('job-search-form');
+            const searchButton = document.getElementById('job-search-button');
+            const status = document.getElementById('job-search-status');
+            const resultsContainer = document.getElementById('job-search-results');
+            const translateButton = document.getElementById('translate-description-button');
+            const description = document.getElementById('FullOffer');
+            const translationStatus = document.getElementById('translation-status');
+            const languageSelect = document.getElementById('description-language');
+            const createForm = document.getElementById('create-job-offer-form');
+
+            searchForm.addEventListener('submit', async (event) => {
+                event.preventDefault();
+                resultsContainer.replaceChildren();
+                status.className = 'mt-3 text-muted';
+                status.textContent = 'Searching...';
+                searchButton.disabled = true;
+
+                try {
+                    const query = new URLSearchParams(new FormData(searchForm));
+                    const response = await fetch(`${searchForm.dataset.searchUrl}?${query}`);
+                    const data = await response.json();
+
+                    if (!response.ok) {
+                        throw new Error(data.message || data.detail || 'Job search failed.');
+                    }
+
+                    const jobs = Array.isArray(data.jobs) ? data.jobs : [];
+                    if (jobs.length === 0) {
+                        status.textContent = 'No jobs found. Try different search terms.';
+                        return;
+                    }
+
+                    status.textContent = `${data.totalResults ?? jobs.length} job(s) found.`;
+                    jobs.forEach((job) => resultsContainer.appendChild(createJobCard(job)));
+                } catch (error) {
+                    status.className = 'mt-3 text-danger';
+                    status.textContent = error instanceof Error
+                        ? error.message
+                        : 'Unable to search for jobs. Please try again.';
+                } finally {
+                    searchButton.disabled = false;
+                }
+            });
+
+            translateButton.addEventListener('click', async () => {
+                const originalText = description.value;
+                if (!originalText.trim()) {
+                    translationStatus.className = 'small text-danger';
+                    translationStatus.textContent = 'Enter a job description before translating.';
+                    description.focus();
+                    return;
+                }
+
+                translateButton.disabled = true;
+                languageSelect.disabled = true;
+                description.readOnly = true;
+                createForm.querySelector('button[type="submit"]').disabled = true;
+                translationStatus.className = 'small text-muted';
+                translationStatus.textContent = 'Translating...';
+                description.value = '';
+
+                try {
+                    const token = createForm.querySelector('input[name="__RequestVerificationToken"]').value;
+                    const response = await fetch(translateButton.dataset.translateUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'RequestVerificationToken': token
+                        },
+                        body: JSON.stringify({
+                            text: originalText,
+                            sourceLanguage: languageSelect.value
+                        })
+                    });
+
+                    if (!response.ok) {
+                        const error = await response.json();
+                        throw new Error(error.message || 'Translation failed.');
+                    }
+
+                    if (!response.body) {
+                        throw new Error('Your browser cannot receive a streamed translation.');
+                    }
+
+                    const reader = response.body.getReader();
+                    const decoder = new TextDecoder();
+                    let buffer = '';
+                    let translationComplete = false;
+
+                    while (true) {
+                        const { value, done } = await reader.read();
+                        buffer += decoder.decode(value, { stream: !done });
+
+                        let newline;
+                        while ((newline = buffer.indexOf('\n')) >= 0) {
+                            const line = buffer.slice(0, newline);
+                            buffer = buffer.slice(newline + 1);
+                            if (!line.trim()) continue;
+
+                            const message = JSON.parse(line);
+                            if (message.type === 'chunk') {
+                                description.value += message.content;
+                                description.scrollTop = description.scrollHeight;
+                            } else if (message.type === 'error') {
+                                throw new Error(message.message || 'Translation failed.');
+                            } else if (message.type === 'complete') {
+                                translationComplete = true;
+                            }
+                        }
+
+                        if (done) break;
+                    }
+
+                    if (buffer.trim()) {
+                        const message = JSON.parse(buffer);
+                        if (message.type === 'chunk') description.value += message.content;
+                        else if (message.type === 'error') throw new Error(message.message || 'Translation failed.');
+                        else if (message.type === 'complete') translationComplete = true;
+                    }
+
+                    if (!translationComplete) {
+                        throw new Error('The translation stream ended before completion.');
+                    }
+                    translationStatus.className = 'small text-success';
+                    translationStatus.textContent = 'Translation complete. Review it before saving.';
+                } catch (error) {
+                    if (!description.value) description.value = originalText;
+                    translationStatus.className = 'small text-danger';
+                    translationStatus.textContent = error instanceof Error
+                        ? error.message
+                        : 'Unable to translate the description.';
+                } finally {
+                    translateButton.disabled = false;
+                    languageSelect.disabled = false;
+                    description.readOnly = false;
+                    createForm.querySelector('button[type="submit"]').disabled = false;
+                }
+            });
+
+            function createJobCard(job) {
+                const card = document.createElement('article');
+                card.className = 'card';
+
+                const body = document.createElement('div');
+                body.className = 'card-body';
+
+                const heading = document.createElement('h5');
+                heading.className = 'card-title';
+                heading.textContent = job.title || 'Untitled job';
+                body.appendChild(heading);
+
+                const details = [job.companyName, job.location, job.scheduleType]
+                    .filter(Boolean)
+                    .join(' | ');
+                if (details) {
+                    const summary = document.createElement('p');
+                    summary.className = 'text-muted small mb-2';
+                    summary.textContent = details;
+                    body.appendChild(summary);
+                }
+
+                if (job.description) {
+                    const description = document.createElement('p');
+                    description.className = 'card-text';
+                    description.textContent = job.description.length > 240
+                        ? `${job.description.slice(0, 240)}...`
+                        : job.description;
+                    body.appendChild(description);
+                }
+
+                const useButton = document.createElement('button');
+                useButton.type = 'button';
+                useButton.className = 'btn btn-outline-primary btn-sm';
+                useButton.textContent = 'Use this job';
+                useButton.addEventListener('click', () => {
+                    document.getElementById('Company').value = job.companyName || '';
+                    document.getElementById('Role').value = job.title || '';
+                    document.getElementById('Location').value = job.location || '';
+                    document.getElementById('FullOffer').value = job.description || '';
+                    status.className = 'mt-3 text-success';
+                    status.textContent = 'Job details copied to the form.';
+                    document.getElementById('Company').focus();
+                });
+                body.appendChild(useButton);
+                card.appendChild(body);
+                return card;
+            }
+        })();
+    </script>
+}

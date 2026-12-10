@@ -1,0 +1,590 @@
+@model JobDeconstructor.Models.V2Models.ResumeFormViewModel
+@{
+    ViewData["Title"] = Model.Resume.Id == 0 ? "Create Resume" : "Edit Resume";
+    var isEdit        = Model.Resume.Id > 0;
+}
+
+<div class="page-header">
+    <div>
+        <h1>@(isEdit ? "Edit Resume" : "Create New Resume")</h1>
+        <p class="page-sub">Fill each section — your AI coaches will assess every field</p>
+    </div>
+    @if (isEdit)
+    {
+        <a asp-action="Assessment" asp-route-id="@Model.Resume.Id" class="btn btn-accent">📊 View Assessment</a>
+    }
+</div>
+
+<form asp-action="Create" method="post" enctype="multipart/form-data" id="resumeForm">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="Resume.Id" />
+    <input type="hidden" asp-for="Resume.ProfileImagePath" />
+
+    <div class="form-group">
+        <label for="profileSource" class="form-label">Copy from a saved profile</label>
+        <select id="profileSource" class="form-control">
+            <option value="">Select a profile to import from</option>
+            @foreach (var profile in Model.ProfileSources)
+            {
+                <option value="@profile.Id">@profile.FirstName @profile.LastName</option>
+            }
+        </select>
+        <p class="form-hint">Choose a profile, then import any of its sections into this resume.</p>
+        <div id="profileImportStatus" class="form-hint" role="status" aria-live="polite"></div>
+    </div>
+
+    <!-- ── Step Tabs ─────────────────────────────────────────────────── -->
+    <div class="step-tabs" id="stepTabs">
+        <button type="button" class="step-tab active" data-target="section-personal">1. Personal</button>
+        <button type="button" class="step-tab" data-target="section-experience">2. Experience</button>
+        <button type="button" class="step-tab" data-target="section-education">3. Education</button>
+        <button type="button" class="step-tab" data-target="section-skills">4. Skills</button>
+        <button type="button" class="step-tab" data-target="section-certs">5. Certifications</button>
+        <button type="button" class="step-tab" data-target="section-projects">6. Projects</button>
+        <button type="button" class="step-tab" data-target="section-languages">7. Languages</button>
+        <button type="button" class="step-tab" data-target="section-interests">8. Interests</button>
+        <button type="button" class="step-tab" data-target="section-desired-positions">9. Desired Positions</button>
+        <button type="button" class="step-tab" data-target="section-refs">10. References</button>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- SECTION 1: Personal Info                                       -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <div class="form-section active" id="section-personal">
+        <div class="section-header-row">
+            <h2 class="form-section-title">👤 Personal Information</h2>
+            <button type="button" class="btn btn-sm btn-outline" id="importPersonalButton" disabled>Copy Profile Details</button>
+        </div>
+
+        <div class="form-grid-2">
+            <div class="form-group">
+                <label asp-for="Resume.FullName" class="form-label">Full Name *</label>
+                <input asp-for="Resume.FullName" class="form-control" placeholder="e.g., Alex Chen" required />
+                <span asp-validation-for="Resume.FullName" class="field-error"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Resume.Email" class="form-label">Email *</label>
+                <input asp-for="Resume.Email" type="email" class="form-control" placeholder="alex@example.com" required />
+                <span asp-validation-for="Resume.Email" class="field-error"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Resume.Phone" class="form-label">Phone</label>
+                <input asp-for="Resume.Phone" class="form-control" placeholder="+1 (555) 000-0000" />
+            </div>
+            <div class="form-group">
+                <label asp-for="Resume.Location" class="form-label">Location</label>
+                <input asp-for="Resume.Location" class="form-control" placeholder="San Francisco, CA" />
+            </div>
+            <div class="form-group">
+                <label asp-for="Resume.LinkedInUrl" class="form-label">LinkedIn URL</label>
+                <input asp-for="Resume.LinkedInUrl" class="form-control" placeholder="https://linkedin.com/in/alexchen" />
+            </div>
+            <div class="form-group">
+                <label asp-for="Resume.GitHubUrl" class="form-label">GitHub URL</label>
+                <input asp-for="Resume.GitHubUrl" class="form-control" placeholder="https://github.com/alexchen" />
+            </div>
+            <div class="form-group">
+                <label asp-for="Resume.PortfolioUrl" class="form-label">Portfolio / Website</label>
+                <input asp-for="Resume.PortfolioUrl" class="form-control" placeholder="https://alexchen.dev" />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Profile Photo</label>
+                <div class="image-upload-area" id="imageUploadArea">
+                    @if (!string.IsNullOrEmpty(Model.Resume.ProfileImagePath))
+                    {
+                        <img id="imagePreview" src="/uploads/@Model.Resume.ProfileImagePath" class="img-preview" />
+                    }
+                    else
+                    {
+                        <img id="imagePreview" class="img-preview" style="display:none" />
+                    }
+                    <div class="upload-prompt" id="uploadPrompt">
+                        <span class="upload-icon">📷</span>
+                        <span>Click to upload photo</span>
+                        <span class="upload-hint">JPG, PNG — max 5MB</span>
+                    </div>
+                    <input type="file" asp-for="ProfileImage" accept="image/*" id="photoInput" class="file-input-hidden" />
+                </div>
+            </div>
+        </div>
+
+        <div class="form-group full-width">
+            <label asp-for="Resume.ProfessionalSummary" class="form-label">Professional Summary *</label>
+            <div class="textarea-wrapper">
+                <textarea asp-for="Resume.ProfessionalSummary"
+                          class="form-control textarea-lg"
+                          rows="5"
+                          placeholder="e.g., Senior Software Engineer with 8+ years building scalable distributed systems. Proficient in Go, Kubernetes, and AWS. Led cross-functional teams delivering 99.9% uptime products serving 10M+ users."
+                          required></textarea>
+                <div class="char-counter" id="summaryCounter">0 / 500</div>
+            </div>
+            <p class="form-hint">💡 Include years of experience, key technologies, and a quantified achievement. This is your elevator pitch.</p>
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- SECTION 2: Work Experience                                     -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <div class="form-section" id="section-experience">
+        <div class="section-header-row">
+            <h2 class="form-section-title">💼 Work Experience</h2>
+            <button type="button" class="btn btn-sm btn-outline" onclick="addExperience()">+ Add Position</button>
+        </div>
+        <p class="form-hint">Add your most recent positions first. Use the STAR method in responsibilities.</p>
+        <div class="profile-import-list" id="profileExperienceImports"></div>
+
+        <div id="experienceContainer">
+            @for (int i = 0; i < Model.WorkExperiences.Count; i++)
+            {
+                <div class="dynamic-entry" id="exp-@i">
+                    <div class="entry-header">
+                        <h4>Position @(i + 1)</h4>
+                        <button type="button" class="btn-icon-remove" onclick="removeEntry(this, 'exp')">✕</button>
+                    </div>
+                    <input type="hidden" name="WorkExperiences[@i].Id" value="@Model.WorkExperiences[i].Id" />
+
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label class="form-label">Job Title *</label>
+                            <input name="WorkExperiences[@i].JobTitle"
+                                   value="@Model.WorkExperiences[i].JobTitle"
+                                   class="form-control"
+                                   placeholder="Senior Software Engineer" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Company Name *</label>
+                            <input name="WorkExperiences[@i].CompanyName"
+                                   value="@Model.WorkExperiences[i].CompanyName"
+                                   class="form-control"
+                                   placeholder="Acme Corp" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Location</label>
+                            <input name="WorkExperiences[@i].Location"
+                                   value="@Model.WorkExperiences[i].Location"
+                                   class="form-control"
+                                   placeholder="San Francisco, CA (Remote)" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Employment Type</label>
+                            <input name="WorkExperiences[@i].EmploymentType"
+                                   value="@Model.WorkExperiences[i].EmploymentType"
+                                   class="form-control"
+                                   placeholder="Full-time, Contract, Remote" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Start Date *</label>
+                            <input type="month" name="WorkExperiences[@i].StartDate"
+                                   value="@(Model.WorkExperiences[i].StartDate != default ? Model.WorkExperiences[i].StartDate.ToString("yyyy-MM") : "")"
+                                   class="form-control" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">End Date</label>
+                            <input type="month" name="WorkExperiences[@i].EndDate"
+                                   value="@(Model.WorkExperiences[i].EndDate.HasValue ? Model.WorkExperiences[i].EndDate.Value.ToString("yyyy-MM") : "")"
+                                   class="form-control"
+                                   id="endDate-@i" />
+                        </div>
+                        <div class="form-group flex-center">
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="WorkExperiences[@i].IsCurrent"
+                                       @(Model.WorkExperiences[i].IsCurrent ? "checked" : "")
+                                       onchange="toggleCurrentJob(this, @i)" />
+                                <span>Currently working here</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label class="form-label">Responsibilities *</label>
+                        <textarea name="WorkExperiences[@i].Responsibilities"
+                                  class="form-control"
+                                  rows="4"
+                                  placeholder="• Led migration of monolithic service to microservices architecture&#10;• Designed RESTful APIs handling 50k req/sec&#10;• Mentored 4 junior engineers through weekly 1:1s">@Model.WorkExperiences[i].Responsibilities</textarea>
+                        <p class="form-hint">One bullet per line. Start with strong action verbs.</p>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label class="form-label">Key Achievements (Quantified)</label>
+                        <textarea name="WorkExperiences[@i].Achievements"
+                                  class="form-control"
+                                  rows="2"
+                                  placeholder="Reduced page load time by 65%, increasing conversion rate by 18%&#10;Shipped feature adopted by 500K users within first month">@Model.WorkExperiences[i].Achievements</textarea>
+                        <p class="form-hint">★ These show up highlighted in your PDF. Include numbers!</p>
+                    </div>
+                </div>
+            }
+        </div>
+        <p class="exp-count-label" id="expCount">@Model.WorkExperiences.Count position(s)</p>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- SECTION 3: Education                                           -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <div class="form-section" id="section-education">
+        <div class="section-header-row">
+            <h2 class="form-section-title">🎓 Education</h2>
+            <button type="button" class="btn btn-sm btn-outline" onclick="addEducation()">+ Add Degree</button>
+        </div>
+
+        <div class="profile-import-list" id="profileEducationImports"></div>
+        <div id="educationContainer">
+            @for (int i = 0; i < Model.Educations.Count; i++)
+            {
+                <div class="dynamic-entry" id="edu-@i">
+                    <div class="entry-header">
+                        <h4>Degree @(i + 1)</h4>
+                        <button type="button" class="btn-icon-remove" onclick="removeEntry(this, 'edu')">✕</button>
+                    </div>
+                    <input type="hidden" name="Educations[@i].Id" value="@Model.Educations[i].Id" />
+
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label class="form-label">Degree *</label>
+                            <input name="Educations[@i].Degree"
+                                   value="@Model.Educations[i].Degree"
+                                   class="form-control"
+                                   placeholder="Bachelor of Science in Computer Science" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Institution *</label>
+                            <input name="Educations[@i].InstitutionName"
+                                   value="@Model.Educations[i].InstitutionName"
+                                   class="form-control"
+                                   placeholder="Stanford University" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Major</label>
+                            <input name="Educations[@i].Major"
+                                   value="@Model.Educations[i].Major"
+                                   class="form-control"
+                                   placeholder="Computer Science" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Graduation Year</label>
+                            <input type="number" name="Educations[@i].GraduationYear"
+                                   value="@Model.Educations[i].GraduationYear"
+                                   class="form-control"
+                                   placeholder="2018" min="1950" max="2030" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Start Year</label>
+                            <input type="number" name="Educations[@i].StartYear"
+                                   value="@Model.Educations[i].StartYear"
+                                   class="form-control"
+                                   placeholder="2014" min="1950" max="2030" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">GPA (optional)</label>
+                            <input name="Educations[@i].GPA"
+                                   value="@Model.Educations[i].GPA"
+                                   class="form-control"
+                                   placeholder="3.9 / 4.0" />
+                        </div>
+                    </div>
+                    <div class="form-group full-width">
+                        <label class="form-label">Additional Details</label>
+                        <textarea name="Educations[@i].Description" class="form-control" rows="2">@Model.Educations[i].Description</textarea>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- SECTION 4: Skills                                              -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <div class="form-section" id="section-skills">
+        <div class="section-header-row">
+            <h2 class="form-section-title">⚙️ Technical Skills</h2>
+            <button type="button" class="btn btn-sm btn-outline" onclick="addSkill()">+ Add Skill</button>
+        </div>
+        <p class="form-hint">Add all technologies you're comfortable discussing in an interview.</p>
+
+        <div class="quick-add-skills" id="quickSkills">
+            @foreach (var preset in new[] { "Go", "Python", "TypeScript", "React", "Kubernetes", "Docker", "AWS", "PostgreSQL", "Redis", "Kafka", "GraphQL", "gRPC" })
+            {
+                <button type="button" class="skill-preset" onclick="addPresetSkill('@preset')">+ @preset</button>
+            }
+        </div>
+        <div class="profile-import-list" id="profileSkillImports"></div>
+
+        <div id="skillsContainer" class="skills-grid">
+            @for (int i = 0; i < Model.Skills.Count; i++)
+            {
+                <div class="skill-entry" id="skill-@i">
+                    <input type="hidden" name="Skills[@i].Id" value="@Model.Skills[i].Id" />
+                    <input name="Skills[@i].Name"
+                           value="@Model.Skills[i].Name"
+                           class="form-control"
+                           placeholder="Skill name" />
+                    <select name="Skills[@i].Category" class="form-control select-sm">
+                        @foreach (JobDeconstructor.Models.V2Models.SkillCategory cat in Enum.GetValues(typeof(JobDeconstructor.Models.V2Models.SkillCategory)))
+                        {
+                            <option value="@cat" selected="@(Model.Skills[i].Category == cat ? "selected" : null)">@cat</option>
+                        }
+                    </select>
+                    <select name="Skills[@i].Proficiency" class="form-control select-sm">
+                        @foreach (JobDeconstructor.Models.V2Models.ProficiencyLevel lvl in Enum.GetValues(typeof(JobDeconstructor.Models.V2Models.ProficiencyLevel)))
+                        {
+                            <option value="@lvl" selected="@(Model.Skills[i].Proficiency == lvl ? "selected" : null)">@lvl</option>
+                        }
+                    </select>
+                    <input type="number" name="Skills[@i].YearsOfExperience" value="@Model.Skills[i].YearsOfExperience" class="form-control select-sm" min="0" placeholder="Years" aria-label="Years of experience" />
+                    <button type="button" class="btn-icon-remove" onclick="removeEntry(this, 'skill')">✕</button>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- SECTION 5: Certifications                                      -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <div class="form-section" id="section-certs">
+        <div class="section-header-row">
+            <h2 class="form-section-title">🏆 Certifications</h2>
+            <button type="button" class="btn btn-sm btn-outline" onclick="addCert()">+ Add Certification</button>
+        </div>
+        <div class="profile-import-list" id="profileCertificationImports"></div>
+
+        <div id="certsContainer">
+            @for (int i = 0; i < Model.Certifications.Count; i++)
+            {
+                <div class="dynamic-entry" id="cert-@i">
+                    <input type="hidden" name="Certifications[@i].Id" value="@Model.Certifications[i].Id" />
+                    <div class="form-grid-2">
+                        <div class="form-group"><label class="form-label">Certification</label><input name="Certifications[@i].Name" value="@Model.Certifications[i].Name" class="form-control" placeholder="AWS Solutions Architect" /></div>
+                        <div class="form-group"><label class="form-label">Issuing Organization</label><input name="Certifications[@i].IssuingOrganization" value="@Model.Certifications[i].IssuingOrganization" class="form-control" placeholder="Amazon" /></div>
+                        <div class="form-group"><label class="form-label">Date Obtained</label><input type="month" name="Certifications[@i].DateObtained" value="@(Model.Certifications[i].DateObtained?.ToString("yyyy-MM"))" class="form-control" /></div>
+                        <div class="form-group"><label class="form-label">Expiration Date</label><input type="month" name="Certifications[@i].ExpiryDate" value="@(Model.Certifications[i].ExpiryDate?.ToString("yyyy-MM"))" class="form-control" /></div>
+                        <div class="form-group"><label class="form-label">Credential ID</label><input name="Certifications[@i].CredentialId" value="@Model.Certifications[i].CredentialId" class="form-control" /></div>
+                        <div class="form-group"><label class="form-label">Credential URL</label><input name="Certifications[@i].CredentialUrl" value="@Model.Certifications[i].CredentialUrl" class="form-control" /></div>
+                        <button type="button" class="btn-icon-remove" onclick="removeEntry(this, 'cert')">✕</button>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- SECTION 6: Projects -->
+    <div class="form-section" id="section-projects">
+        <div class="section-header-row">
+            <h2 class="form-section-title">🚀 Projects</h2>
+            <button type="button" class="btn btn-sm btn-outline" onclick="addProject()">+ Add Project</button>
+        </div>
+        <div class="profile-import-list" id="profileProjectImports"></div>
+        <div id="projectsContainer">
+            @for (int i = 0; i < Model.Projects.Count; i++)
+            {
+                <div class="dynamic-entry" id="project-@i">
+                    <div class="entry-header">
+                        <h4>Project @(i + 1)</h4>
+                        <button type="button" class="btn-icon-remove" onclick="removeEntry(this, 'project')">✕</button>
+                    </div>
+                    <input type="hidden" name="Projects[@i].Id" value="@Model.Projects[i].Id" />
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label class="form-label">Project Name *</label>
+                            <input name="Projects[@i].ProjectName" value="@Model.Projects[i].ProjectName" class="form-control" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Repository URL</label>
+                            <input name="Projects[@i].RepositoryUrl" value="@Model.Projects[i].RepositoryUrl" class="form-control" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Source File</label>
+                            <input name="Projects[@i].SourceFileName" value="@Model.Projects[i].SourceFileName" class="form-control" />
+                        </div>
+                    </div>
+                    <div class="form-group full-width">
+                        <label class="form-label">Description</label>
+                        <textarea name="Projects[@i].Description" class="form-control" rows="3">@Model.Projects[i].Description</textarea>
+                    </div>
+                    <div class="form-group full-width">
+                        <label class="form-label">Additional Project Content</label>
+                        <textarea name="Projects[@i].MarkdownContent" class="form-control" rows="4">@Model.Projects[i].MarkdownContent</textarea>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- SECTION 7: Languages -->
+    <div class="form-section" id="section-languages">
+        <div class="section-header-row">
+            <h2 class="form-section-title">🗣️ Languages</h2>
+            <button type="button" class="btn btn-sm btn-outline" onclick="addLanguage()">+ Add Language</button>
+        </div>
+        <div class="profile-import-list" id="profileLanguageImports"></div>
+        <div id="languagesContainer">
+            @for (int i = 0; i < Model.Languages.Count; i++)
+            {
+                <div class="dynamic-entry" id="language-@i">
+                    <div class="entry-header">
+                        <h4>Language @(i + 1)</h4>
+                        <button type="button" class="btn-icon-remove" onclick="removeEntry(this, 'language')">✕</button>
+                    </div>
+                    <input type="hidden" name="Languages[@i].Id" value="@Model.Languages[i].Id" />
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label class="form-label">Language *</label>
+                            <input name="Languages[@i].Name" value="@Model.Languages[i].Name" class="form-control" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Proficiency</label>
+                            <input name="Languages[@i].Proficiency" value="@Model.Languages[i].Proficiency" class="form-control" />
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- SECTION 8: Interests -->
+    <div class="form-section" id="section-interests">
+        <div class="section-header-row">
+            <h2 class="form-section-title">✨ Interests</h2>
+            <button type="button" class="btn btn-sm btn-outline" onclick="addInterest()">+ Add Interest</button>
+        </div>
+        <div class="profile-import-list" id="profileInterestImports"></div>
+        <div id="interestsContainer">
+            @for (int i = 0; i < Model.Interests.Count; i++)
+            {
+                <div class="dynamic-entry" id="interest-@i">
+                    <div class="entry-header">
+                        <h4>Interest @(i + 1)</h4>
+                        <button type="button" class="btn-icon-remove" onclick="removeEntry(this, 'interest')">✕</button>
+                    </div>
+                    <input type="hidden" name="Interests[@i].Id" value="@Model.Interests[i].Id" />
+                    <div class="form-group">
+                        <label class="form-label">Interest *</label>
+                        <input name="Interests[@i].Name" value="@Model.Interests[i].Name" class="form-control" />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Description</label>
+                        <textarea name="Interests[@i].Description" class="form-control" rows="2">@Model.Interests[i].Description</textarea>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- SECTION 9: Desired Positions -->
+    <div class="form-section" id="section-desired-positions">
+        <div class="section-header-row">
+            <h2 class="form-section-title">🎯 Desired Positions</h2>
+            <button type="button" class="btn btn-sm btn-outline" onclick="addDesiredPosition()">+ Add Position</button>
+        </div>
+        <div class="profile-import-list" id="profileDesiredPositionImports"></div>
+        <div id="desiredPositionsContainer">
+            @for (int i = 0; i < Model.DesiredPositions.Count; i++)
+            {
+                <div class="dynamic-entry" id="desired-position-@i">
+                    <div class="entry-header">
+                        <h4>Desired Position @(i + 1)</h4>
+                        <button type="button" class="btn-icon-remove" onclick="removeEntry(this, 'desiredPosition')">✕</button>
+                    </div>
+                    <input type="hidden" name="DesiredPositions[@i].Id" value="@Model.DesiredPositions[i].Id" />
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label class="form-label">Title *</label>
+                            <input name="DesiredPositions[@i].Title" value="@Model.DesiredPositions[i].Title" class="form-control" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Industry</label>
+                            <input name="DesiredPositions[@i].Industry" value="@Model.DesiredPositions[i].Industry" class="form-control" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Employment Type</label>
+                            <input name="DesiredPositions[@i].EmploymentType" value="@Model.DesiredPositions[i].EmploymentType" class="form-control" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Expected Salary</label>
+                            <input name="DesiredPositions[@i].ExpectedSalary" value="@Model.DesiredPositions[i].ExpectedSalary" class="form-control" />
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Career Objective</label>
+                        <textarea name="DesiredPositions[@i].CareerObjective" class="form-control" rows="2">@Model.DesiredPositions[i].CareerObjective</textarea>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- SECTION 10: References                                         -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <div class="form-section" id="section-refs">
+        <div class="section-header-row">
+            <h2 class="form-section-title">📞 References</h2>
+            <button type="button" class="btn btn-sm btn-outline" onclick="addReference()">+ Add Reference</button>
+        </div>
+
+        <div id="refsContainer">
+            @for (int i = 0; i < Model.References.Count; i++)
+            {
+                <div class="dynamic-entry" id="ref-@i">
+                    <div class="entry-header">
+                        <h4>Reference @(i + 1)</h4>
+                        <button type="button" class="btn-icon-remove" onclick="removeEntry(this, 'ref')">✕</button>
+                    </div>
+                    <input type="hidden" name="References[@i].Id" value="@Model.References[i].Id" />
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label class="form-label">Full Name *</label>
+                            <input name="References[@i].Name"
+                                   value="@Model.References[i].Name"
+                                   class="form-control" placeholder="Jane Smith" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Email *</label>
+                            <input type="email" name="References[@i].Email"
+                                   value="@Model.References[i].Email"
+                                   class="form-control" placeholder="jane@company.com" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Job Title</label>
+                            <input name="References[@i].JobTitle"
+                                   value="@Model.References[i].JobTitle"
+                                   class="form-control" placeholder="Engineering Manager" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Company</label>
+                            <input name="References[@i].Company"
+                                   value="@Model.References[i].Company"
+                                   class="form-control" placeholder="Stripe" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Phone</label>
+                            <input name="References[@i].Phone"
+                                   value="@Model.References[i].Phone"
+                                   class="form-control" placeholder="+1 555-000-0000" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">LinkedIn URL</label>
+                            <input name="References[@i].LinkedInUrl"
+                                   value="@Model.References[i].LinkedInUrl"
+                                   class="form-control" placeholder="https://linkedin.com/in/..." />
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- ── Form Footer Actions ────────────────────────────────────── -->
+    <div class="form-footer">
+        <div class="nav-btns">
+            <button type="button" class="btn btn-outline" id="prevBtn" onclick="prevSection()" style="display:none">← Back</button>
+            <button type="button" class="btn btn-primary" id="nextBtn" onclick="nextSection()">Next →</button>
+        </div>
+        <button type="submit" class="btn btn-success btn-lg" id="submitBtn" style="display:none">
+            💾 Save &amp; Assess Resume
+        </button>
+    </div>
+</form>
+
+@section Scripts {
+<script src="~/js/resume-form.js"></script>
+}

@@ -1,0 +1,97 @@
+@* ─── Views/JobAnalysis/Match.cshtml ─── *@
+@{
+    ViewData["Title"] = "Select Profile to Match";
+    var job      = (JobDeconstructor.Models.JobOffer)ViewBag.Job;
+    var profiles = (List<JobDeconstructor.Models.UserProfile>)ViewBag.Profiles;
+    var avModels = (string[])ViewBag.AvailableModels;
+    var projects = (List<JobDeconstructor.Models.ProjectApiProject>)ViewBag.Projects;
+    var selectedProjectIds = (int[])ViewBag.SelectedProjectIds;
+    var projectError = (string?)ViewBag.ProjectError;
+}
+
+<br>
+
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-info text-dark fw-bold">
+                <i class="bi bi-calculator me-2"></i>Match Profile → Job
+            </div>
+            <div class="card-body">
+                <div class="alert alert-secondary">
+                    <strong>Target:</strong> @job.Role @job.Company
+                </div>
+                @if (!string.IsNullOrWhiteSpace(projectError))
+                {
+                    <div class="alert alert-warning" role="alert">@projectError</div>
+                }
+                @if (!profiles.Any())
+                {
+                    <div class="alert alert-warning">
+                        No profiles found. <a asp-controller="UserProfile" asp-action="Create">Create one first</a>.
+                    </div>
+                }
+                else
+                {
+                    <form asp-action="RunMatch" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="jobId" value="@job.Id" />
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Select User Profile</label>
+                            <select name="userId" class="form-select" required>
+                                @foreach (var p in profiles)
+                                {
+                                    <option value="@p.Id">@p.FirstName @p.LastName (@p.Email)</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Include Projects (optional)</label>
+                            <p class="form-text mt-0">Selected project skills will be included when scoring hard skills and tools.</p>
+                            @if (projects.Count == 0)
+                            {
+                                <div class="small text-muted">No projects are currently available.</div>
+                            }
+                            else
+                            {
+                                <div class="border rounded p-2" style="max-height: 240px; overflow-y: auto;">
+                                    @foreach (var project in projects)
+                                    {
+                                        <label class="form-check d-block">
+                                            <input class="form-check-input"
+                                                   type="checkbox"
+                                                   name="projectIds"
+                                                   value="@project.ProjectId"
+                                                   checked="@selectedProjectIds.Contains(project.ProjectId)" />
+                                            <span class="form-check-label">@project.ProjectName</span>
+                                            @if (project.Skills.Count > 0)
+                                            {
+                                                <small class="d-block text-muted ms-4">
+                                                    @string.Join(", ", project.Skills.Select(skill => skill.SkillName).Where(name => !string.IsNullOrWhiteSpace(name)))
+                                                </small>
+                                            }
+                                        </label>
+                                    }
+                                </div>
+                            }
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Model for Narrative</label>
+                            <select name="model" class="form-select">
+                                @foreach (var m in avModels)
+                                {
+                                    <option value="@m">@m</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-info btn-lg fw-bold">
+                                <i class="bi bi-calculator me-2"></i>Calculate Match Score
+                            </button>
+                        </div>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>

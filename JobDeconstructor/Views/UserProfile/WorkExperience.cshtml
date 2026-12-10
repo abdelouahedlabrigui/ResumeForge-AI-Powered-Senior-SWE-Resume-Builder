@@ -1,0 +1,400 @@
+@model WorkExperienceViewModel
+@{
+    ViewData["Title"] = "Create Experience – Dashboard";
+}
+
+<div class="py-4">
+    <div class="row justify-content-center g-4">
+        <div class="col-12 col-xl-8">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-primary text-white py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="bi bi-briefcase-fill me-2"></i>Add Work Experience</h5>
+                        <a asp-action="Index" class="btn-close btn-close-white" aria-label="Close"></a>
+                    </div>
+                </div>
+
+                <div class="card-body p-4">
+                    @if (Model.Profiles.Count == 0)
+                    {
+                        <div class="alert alert-warning mb-0">
+                            Create a user profile before adding work experience.
+                        </div>
+                    }
+                    else
+                    {
+                        <form asp-action="AddExperience" method="post" id="experienceForm">
+                            @Html.AntiForgeryToken()
+                            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <label asp-for="SelectedProfileId" class="form-label">Profile</label>
+                                    <select asp-for="SelectedProfileId" class="form-select" id="profileTarget">
+                                        @foreach (var profile in Model.Profiles)
+                                        {
+                                            <option value="@profile.Id">@profile.FirstName @profile.LastName</option>
+                                        }
+                                    </select>
+                                    <span asp-validation-for="SelectedProfileId" class="text-danger"></span>
+                                </div>
+
+                                <div class="col-12">
+                                    <div class="card border-primary-subtle">
+                                        <div class="card-header bg-primary-subtle fw-semibold">
+                                            <i class="bi bi-kanban me-1"></i>Use an assigned project
+                                        </div>
+                                        <div class="card-body">
+                                            <label for="projectPicker" class="form-label">Assigned project</label>
+                                            <select id="projectPicker" class="form-select" disabled>
+                                                <option value="">Choose a profile first</option>
+                                            </select>
+                                            <div id="projectLoadStatus" class="form-text" role="status">
+                                                Project experience and outcomes will appear here.
+                                            </div>
+                                            <div id="projectDetails" class="d-none mt-3">
+                                                <p id="projectDescription" class="small text-muted mb-2"></p>
+                                                <div class="row g-3">
+                                                    <div class="col-md-6">
+                                                        <div class="fw-semibold small mb-1">Experiences</div>
+                                                        <div id="projectExperiences" class="d-flex flex-column gap-1"></div>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <div class="fw-semibold small mb-1">Outcomes</div>
+                                                        <div id="projectOutcomes" class="d-flex flex-column gap-1"></div>
+                                                    </div>
+                                                </div>
+                                                <div class="d-flex flex-wrap gap-2 mt-3">
+                                                    <button type="button" class="btn btn-sm btn-outline-primary" id="appendProjectDetails">
+                                                        <i class="bi bi-plus-circle me-1"></i>Append selected details
+                                                    </button>
+                                                    <div class="input-group input-group-sm" style="max-width: 380px">
+                                                        <label class="input-group-text" for="ollamaModel">Ollama model</label>
+                                                        <select id="ollamaModel" class="form-select" disabled>
+                                                            <option value="">Loading models…</option>
+                                                        </select>
+                                                        <button type="button" class="btn btn-success" id="generateDraft" disabled>
+                                                            <i class="bi bi-stars me-1"></i>Generate
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                                <div id="draftStatus" class="form-text mt-2" role="status"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label asp-for="NewExperience.JobTitle" class="form-label fw-bold">Job Title*</label>
+                                    <input asp-for="NewExperience.JobTitle" class="form-control" placeholder="e.g. Software Engineer" required />
+                                    <span asp-validation-for="NewExperience.JobTitle" class="text-danger"></span>
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="NewExperience.Company" class="form-label fw-bold">Company*</label>
+                                    <input asp-for="NewExperience.Company" class="form-control" placeholder="e.g. Tech Corp" required />
+                                    <span asp-validation-for="NewExperience.Company" class="text-danger"></span>
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="NewExperience.Location" class="form-label fw-bold">Location</label>
+                                    <input asp-for="NewExperience.Location" class="form-control" placeholder="City, Country" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="NewExperience.EmploymentType" class="form-label fw-bold">Employment Type</label>
+                                    <select asp-for="NewExperience.EmploymentType" class="form-select">
+                                        <option value="Full-time">Full-time</option>
+                                        <option value="Part-time">Part-time</option>
+                                        <option value="Contract">Contract</option>
+                                        <option value="Freelance">Freelance</option>
+                                        <option value="Internship">Internship</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="NewExperience.StartDate" class="form-label fw-bold">Start Date*</label>
+                                    <input type="date" asp-for="NewExperience.StartDate" class="form-control" required />
+                                    <span asp-validation-for="NewExperience.StartDate" class="text-danger"></span>
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="NewExperience.EndDate" class="form-label fw-bold">End Date</label>
+                                    <input type="date" asp-for="NewExperience.EndDate" class="form-control" />
+                                </div>
+                                <div class="col-12">
+                                    <div class="form-check form-switch">
+                                        <input type="checkbox" asp-for="NewExperience.IsCurrent" class="form-check-input" />
+                                        <label asp-for="NewExperience.IsCurrent" class="form-check-label">I am currently working in this role</label>
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <label asp-for="NewExperience.Description" class="form-label fw-bold">Description / Achievements</label>
+                                    <textarea asp-for="NewExperience.Description" id="experienceDescription" class="form-control"
+                                              rows="6" placeholder="Select project details to append or generate a draft with Ollama..."></textarea>
+                                </div>
+                            </div>
+
+                            <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+                                <a asp-action="Index" class="btn btn-outline-secondary px-4">Cancel</a>
+                                <button type="submit" class="btn btn-primary px-5">
+                                    <i class="bi bi-check-lg me-1"></i>Save Experience
+                                </button>
+                            </div>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+
+        @if (Model.Profiles.Count > 0)
+        {
+            <div class="col-12 col-xl-4">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header fw-semibold">Profiles</div>
+                    <div class="list-group list-group-flush">
+                        @foreach (var profile in Model.Profiles)
+                        {
+                            <div class="list-group-item d-flex justify-content-between align-items-center gap-2">
+                                <div>
+                                    <strong>@profile.FirstName @profile.LastName</strong>
+                                    <div class="small text-muted">@profile.Email</div>
+                                </div>
+                                <a asp-action="Dashboard" asp-route-id="@profile.Id" class="btn btn-sm btn-outline-primary">
+                                    Dashboard
+                                </a>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const profileSelect = document.getElementById('profileTarget');
+            const projectSelect = document.getElementById('projectPicker');
+            const projectStatus = document.getElementById('projectLoadStatus');
+            const projectDetails = document.getElementById('projectDetails');
+            const projectDescription = document.getElementById('projectDescription');
+            const experienceOptions = document.getElementById('projectExperiences');
+            const outcomeOptions = document.getElementById('projectOutcomes');
+            const modelSelect = document.getElementById('ollamaModel');
+            const generateButton = document.getElementById('generateDraft');
+            const draftStatus = document.getElementById('draftStatus');
+            const description = document.getElementById('experienceDescription');
+            const antiForgeryToken = document.querySelector('#experienceForm input[name="__RequestVerificationToken"]')?.value;
+            let assignedProjects = [];
+
+            const hasSelections = () =>
+                document.querySelectorAll('#projectDetails input[type="checkbox"]:checked').length > 0;
+
+            const updateGenerateButton = () => {
+                generateButton.disabled = !projectSelect.value || !modelSelect.value || !hasSelections();
+            };
+
+            const clearProjectData = () => {
+                assignedProjects = [];
+                projectSelect.replaceChildren(new Option('Loading assigned projects…', ''));
+                projectSelect.disabled = true;
+                projectDetails.classList.add('d-none');
+                updateGenerateButton();
+            };
+
+            const loadAssignedProjects = async () => {
+                clearProjectData();
+                if (!profileSelect.value) {
+                    projectStatus.textContent = 'Choose a profile to load its assigned projects.';
+                    projectSelect.replaceChildren(new Option('Choose a profile first', ''));
+                    return;
+                }
+
+                projectStatus.textContent = 'Loading assigned projects…';
+                try {
+                    const response = await fetch(
+                        `@Url.Action("AssignedProjects", "UserProfile")?userProfileId=${encodeURIComponent(profileSelect.value)}`);
+                    const projects = await response.json();
+                    if (!response.ok) throw new Error(projects.message || 'Could not load assigned projects.');
+
+                    assignedProjects = projects;
+                    projectSelect.replaceChildren(new Option(
+                        projects.length ? 'Choose an assigned project' : 'No projects assigned to this profile',
+                        ''));
+                    for (const project of projects) {
+                        projectSelect.add(new Option(project.projectName, project.projectId));
+                    }
+                    projectSelect.disabled = projects.length === 0;
+                    projectStatus.textContent = projects.length
+                        ? 'Select project experiences or outcomes to append them, or generate a draft.'
+                        : 'Assign projects to this profile before using project details.';
+                } catch (error) {
+                    projectStatus.textContent = error.message || 'Could not load assigned projects.';
+                    projectSelect.replaceChildren(new Option('Projects unavailable', ''));
+                }
+            };
+
+            const addDetailOption = (container, kind, index, text, suffix = '') => {
+                if (!text) return;
+                const label = document.createElement('label');
+                label.className = 'form-check small';
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.className = 'form-check-input';
+                checkbox.dataset.kind = kind;
+                checkbox.dataset.index = index;
+                const span = document.createElement('span');
+                span.className = 'form-check-label';
+                span.textContent = `${text}${suffix}`;
+                label.append(checkbox, span);
+                container.append(label);
+            };
+
+            const showProjectDetails = () => {
+                const project = assignedProjects.find(item => String(item.projectId) === projectSelect.value);
+                experienceOptions.replaceChildren();
+                outcomeOptions.replaceChildren();
+                projectDescription.textContent = project?.description || '';
+                if (!project) {
+                    projectDetails.classList.add('d-none');
+                    updateGenerateButton();
+                    return;
+                }
+
+                (project.experiences || []).forEach((item, index) =>
+                    addDetailOption(experienceOptions, 'experience', index, item.description,
+                        item.impactScore == null ? '' : ` (Impact: ${item.impactScore})`));
+                (project.outcomes || []).forEach((item, index) =>
+                    addDetailOption(outcomeOptions, 'outcome', index, item.content));
+                if (!experienceOptions.childElementCount) experienceOptions.textContent = 'No experiences provided.';
+                if (!outcomeOptions.childElementCount) outcomeOptions.textContent = 'No outcomes provided.';
+                projectDetails.classList.remove('d-none');
+                updateGenerateButton();
+            };
+
+            const loadModels = async () => {
+                try {
+                    const response = await fetch('@Url.Action("OllamaModels", "UserProfile")');
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.message || 'Could not load Ollama models.');
+
+                    modelSelect.replaceChildren(new Option('Choose a model', ''));
+                    for (const model of data.models || []) modelSelect.add(new Option(model, model));
+                    modelSelect.disabled = !modelSelect.options.length || modelSelect.options.length === 1;
+                    updateGenerateButton();
+                    if (modelSelect.disabled) draftStatus.textContent = 'No Ollama models are available.';
+                } catch (error) {
+                    modelSelect.replaceChildren(new Option('Models unavailable', ''));
+                    modelSelect.disabled = true;
+                    draftStatus.textContent = error.message || 'Could not load Ollama models.';
+                }
+            };
+
+            const selectedSourceDetails = () => {
+                const project = assignedProjects.find(item => String(item.projectId) === projectSelect.value);
+                if (!project) return [];
+                const selected = [];
+                document.querySelectorAll('#projectDetails input[type="checkbox"]:checked').forEach(box => {
+                    const index = Number(box.dataset.index);
+                    if (box.dataset.kind === 'experience') {
+                        const item = project.experiences[index];
+                        selected.push({
+                            kind: 'experience',
+                            index,
+                            text: item.description,
+                            impactScore: item.impactScore
+                        });
+                    } else {
+                        selected.push({
+                            kind: 'outcome',
+                            index,
+                            text: project.outcomes[index].content
+                        });
+                    }
+                });
+                return selected;
+            };
+
+            document.getElementById('appendProjectDetails').addEventListener('click', () => {
+                const project = assignedProjects.find(item => String(item.projectId) === projectSelect.value);
+                const selected = selectedSourceDetails();
+                if (!project || !selected.length) return;
+                const lines = [`Project: ${project.projectName}`];
+                for (const item of selected) {
+                    const suffix = item.kind === 'experience' && item.impactScore != null
+                        ? ` (Impact: ${item.impactScore})`
+                        : '';
+                    lines.push(`${item.kind === 'experience' ? 'Experience' : 'Outcome'}: ${item.text}${suffix}`);
+                }
+                description.value = [description.value.trim(), lines.join('\n')].filter(Boolean).join('\n\n');
+            });
+
+            generateButton.addEventListener('click', async () => {
+                const selected = selectedSourceDetails();
+                if (!selected.length) return;
+                if (description.value.trim()
+                    && !window.confirm('Replace the current description with the streamed AI draft?')) return;
+
+                description.value = '';
+                generateButton.disabled = true;
+                draftStatus.textContent = 'Generating draft…';
+                try {
+                    const response = await fetch('@Url.Action("GenerateExperienceDraft", "UserProfile")', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'RequestVerificationToken': antiForgeryToken
+                        },
+                        body: JSON.stringify({
+                            userProfileId: profileSelect.value,
+                            projectId: Number(projectSelect.value),
+                            experienceIndices: selected.filter(item => item.kind === 'experience').map(item => item.index),
+                            outcomeIndices: selected.filter(item => item.kind === 'outcome').map(item => item.index),
+                            model: modelSelect.value
+                        })
+                    });
+
+                    if (!response.ok) {
+                        const error = await response.json();
+                        throw new Error(error.message || 'Draft generation failed.');
+                    }
+                    if (!response.body) throw new Error('The server did not start a streaming response.');
+
+                    const reader = response.body.getReader();
+                    const decoder = new TextDecoder();
+                    let buffer = '';
+                    let completed = false;
+                    while (true) {
+                        const { value, done } = await reader.read();
+                        if (done) break;
+                        buffer += decoder.decode(value, { stream: true });
+                        const lines = buffer.split('\n');
+                        buffer = lines.pop();
+                        for (const line of lines) {
+                            if (!line.trim()) continue;
+                            const event = JSON.parse(line);
+                            if (event.type === 'chunk') description.value += event.content;
+                            if (event.type === 'error') throw new Error(event.message);
+                            if (event.type === 'complete') completed = true;
+                        }
+                    }
+                    buffer += decoder.decode();
+                    if (buffer.trim()) {
+                        const event = JSON.parse(buffer);
+                        if (event.type === 'chunk') description.value += event.content;
+                        if (event.type === 'error') throw new Error(event.message);
+                        if (event.type === 'complete') completed = true;
+                    }
+                    draftStatus.textContent = completed ? 'Draft generated. Review and edit before saving.' : 'Draft stream ended.';
+                } catch (error) {
+                    draftStatus.textContent = error.message || 'Draft generation failed.';
+                } finally {
+                    updateGenerateButton();
+                }
+            });
+
+            profileSelect.addEventListener('change', loadAssignedProjects);
+            projectSelect.addEventListener('change', showProjectDetails);
+            modelSelect.addEventListener('change', updateGenerateButton);
+            document.getElementById('projectDetails').addEventListener('change', updateGenerateButton);
+            loadAssignedProjects();
+            loadModels();
+        })();
+    </script>
+}
