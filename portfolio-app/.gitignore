@@ -29,6 +29,11 @@ build/
 bin/
 obj/
 
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+
 # Logs and local data
 *.log
 *.sqlite
