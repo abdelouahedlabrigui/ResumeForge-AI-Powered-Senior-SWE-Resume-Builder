@@ -40,6 +40,8 @@ namespace JobDeconstructor.Models.Data
         public DbSet<JobPersona> JobPersonas { get; set; }
         public DbSet<MatchResult> MatchResults { get; set; }
 
+        public DbSet<JobPosting> JobPostings { get; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);

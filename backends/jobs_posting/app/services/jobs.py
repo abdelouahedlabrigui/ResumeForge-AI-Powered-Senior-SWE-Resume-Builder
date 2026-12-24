@@ -11,7 +11,7 @@ class Jobs:
         self.location = location
         self.language = language
         self.country = country
-        self.client = serpapi.Client(api_key=os.getenv("SERPAPI_KEY", "e4fc3092b90be554d33a8f0fe4ee2518852cf4b2b3ce483bcfda68f66f098d88"))
+        self.client = serpapi.Client(api_key=os.getenv("SERPAPI_KEY", ""))
 
     def search(self):
         results = self.client.search({

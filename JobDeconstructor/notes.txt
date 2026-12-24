@@ -1,0 +1,10 @@
+Screenshot titles and descriptions
+
+1. Profile Dashboard
+Manage candidate experience, education, skills, certifications, languages, interests, and desired positions. Request AI feedback for selected resume sections against an optional target job.
+
+2. Job Analysis
+Analyze a job description as a company persona, visualize requirement weights by category, and compare mandatory requirements with nice-to-have skills.
+
+3. Match Report
+View an overall candidate-to-job match score, category breakdown, requirement-level evidence, and an AI-generated assessment with targeted improvement suggestions.

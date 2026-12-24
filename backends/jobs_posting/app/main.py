@@ -9,8 +9,8 @@ def get_app() -> FastAPI:
     Create and configure a FastAPI application instance.
     """
     app = FastAPI(
-        title="Project Skill Extraction API",
-        description="Upload project READMEs, extract skills & experiences, and query them.",
+        title="Job Posting/Offers API Search",
+        description="",
         version="0.1.0",
         # You can add any global settings here (e.g., docs_url, redoc_url)
     )

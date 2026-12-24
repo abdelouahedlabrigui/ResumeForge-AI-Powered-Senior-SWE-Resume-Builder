@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom";
-import { BookMarked, Briefcase, UploadCloud } from "lucide-react";
+import { BookMarked, Briefcase, UploadCloud, Brain } from "lucide-react";
 
 const linkBase =
   "flex items-center gap-1.5 text-[14px] transition-colors px-3 py-1.5 rounded-full";
@@ -51,6 +51,17 @@ export default function Navbar() {
           >
             <Briefcase size={15} />
             Jobs
+          </NavLink>
+          <NavLink
+            to="/jobs-intel"
+            className={({ isActive }) =>
+              `${linkBase} ${
+                isActive ? "bg-pine text-paper" : "text-slate hover:bg-pine/5"
+              }`
+            }
+          >
+            <Brain size={15} />
+            Jobs Intel
           </NavLink>
         </nav>
       </div>

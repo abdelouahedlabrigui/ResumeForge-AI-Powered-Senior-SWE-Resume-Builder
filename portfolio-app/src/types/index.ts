@@ -89,3 +89,5 @@ export interface SearchJobsResponse {
   total_results: number;
   jobs: Job[];
 }
+
+

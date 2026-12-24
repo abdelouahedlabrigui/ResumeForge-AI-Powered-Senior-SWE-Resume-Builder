@@ -7,6 +7,7 @@ JobDeconstructor is an ASP.NET Core MVC application for building a candidate pro
 - **Profile management:** create and edit candidate profiles, work experience, education, skills, certifications, languages, interests, and desired positions.
 - **Resume builder:** generate a structured resume and preview or download it as a PDF.
 - **Job offers:** create, edit, translate, search, and store job descriptions.
+- **Job postings:** save structured company, role, requirement, and metadata sections, then view or download them as Markdown.
 - **Job analysis:** extract required skills, tools, education, experience, and certifications from a job description.
 - **Candidate matching:** compare a profile with a job and save match scores and detailed requirement results.
 - **LLM assessments:** use Ollama for local analysis or Groq for cloud-based assessment and feedback.
@@ -105,6 +106,38 @@ dotnet run --launch-profile https
 
 On startup, EF Core applies the migrations found in `Migrations/`.
 
+## Screenshots
+
+### Profile Dashboard
+
+![Candidate profile dashboard](images/profile-dashboard.png)
+
+Manage candidate experience, education, skills, certifications, languages, interests, and desired positions. Request AI feedback for selected resume sections against an optional target job.
+
+### Job Offers
+
+![Job offers](images/job-offers.png)
+
+Manage saved job offers and launch analysis, match scoring, or deletion actions from the job-offer list.
+
+### Create Job Offer
+
+![Create a new job offer](images/new-job-offer.png)
+
+Create a job offer manually, or use the structured job-posting workflow to capture frontmatter, company details, role information, requirements, benefits, and ecosystem details.
+
+### Job Analysis
+
+![Job analysis report](images/job-analysis-report.png)
+
+Analyze a job description as a company persona, visualize requirement weights by category, and compare mandatory requirements with nice-to-have skills.
+
+### Match Results
+
+![Candidate-to-job match results](images/job-match-results.png)
+
+View an overall candidate-to-job match score, category breakdown, requirement-level evidence, and an AI-generated assessment with targeted improvement suggestions.
+
 ## Main Routes
 
 | Area | Route | Purpose |
@@ -119,6 +152,10 @@ On startup, EF Core applies the migrations found in `Migrations/`.
 | Add a job | `/JobOffer/Create` | Create a job offer |
 | Job search | `/JobOffer/Search` | Search the configured external job API |
 | Job translation | `/JobOffer/Translate` | Translate and store a job description |
+| Job postings | `/JobPostings/Index` | Search and manage structured job postings |
+| Add a job posting | `/JobPostings/Create` | Create a structured Markdown-friendly job posting |
+| Job posting details | `/JobPostings/Details/<id>` | View a saved posting as rendered Markdown |
+| Download posting | `/JobPostings/DownloadMarkdown/<id>` | Download a saved posting as a Markdown file |
 | Job analysis | `/JobAnalysis/Analyse/<job-id>` | Analyze a job description |
 | Match profile | `/JobAnalysis/Match?jobId=<job-id>` | Match a profile against a job |
 | Match results | `/JobAnalysis/MatchResults?jobId=<job-id>` | View match history for a job |
@@ -131,12 +168,13 @@ Models/            EF entities and view models
 Services/          Ollama, Groq, scoring, PDF, and translation services
 Views/             Razor UI views
 Migrations/        EF Core database migrations
+images/            Application screenshots used in this README
 wwwroot/           Static CSS and JavaScript
 ```
 
 ## Database
 
-The `AppDbContext` is registered with SQL Server and contains profile, resume, job, requirement, persona, and match entities. Migrations are applied automatically in `Program.cs`.
+The `AppDbContext` is registered with SQL Server and contains profile, resume, job offer, structured job posting, requirement, persona, and match entities. Migrations are applied automatically in `Program.cs`.
 
 To create a migration after changing the EF model:
 

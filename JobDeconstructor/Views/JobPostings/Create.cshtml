@@ -1,0 +1,149 @@
+@model JobDeconstructor.Models.JobPosting
+
+@{
+    ViewData["Title"] = "Create Job Posting";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Create Job Posting</h1>
+        <p class="page-sub">Save a structured job posting in Markdown-friendly format</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline">
+        <i class="bi bi-arrow-left me-1"></i>Back to List
+    </a>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-primary text-white py-3">
+        <h4 class="mb-0"><i class="bi bi-briefcase-fill me-2"></i>Job Posting Details</h4>
+    </div>
+
+    <div class="card-body p-4">
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="card mb-4">
+                <div class="card-header fw-semibold">
+                    <i class="bi bi-info-circle me-1"></i>Frontmatter / Metadata
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="Title" class="form-label"></label>
+                            <input asp-for="Title" class="form-control" placeholder="e.g., AI Applied Engineer" />
+                            <span asp-validation-for="Title" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Company" class="form-label"></label>
+                            <input asp-for="Company" class="form-control" placeholder="e.g., Acme AI" />
+                            <span asp-validation-for="Company" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Location" class="form-label"></label>
+                            <input asp-for="Location" class="form-control" placeholder="e.g., Remote / Hybrid" />
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="EmploymentType" class="form-label"></label>
+                            <input asp-for="EmploymentType" class="form-control" placeholder="e.g., Full-time" />
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="PostedDate" class="form-label"></label>
+                            <input asp-for="PostedDate" type="date" class="form-control" />
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Url" class="form-label"></label>
+                            <input asp-for="Url" class="form-control" placeholder="https://..." />
+                            <span asp-validation-for="Url" class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header fw-semibold">
+                    <i class="bi bi-building me-1"></i>Company
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label asp-for="CompanyOverview" class="form-label"></label>
+                        <textarea asp-for="CompanyOverview" class="form-control" rows="3" placeholder="Brief overview of the company..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="CultureAndValues" class="form-label"></label>
+                        <textarea asp-for="CultureAndValues" class="form-control" rows="3" placeholder="Core values and team culture..."></textarea>
+                    </div>
+                    <div class="mb-0">
+                        <label asp-for="IndustryAndExpertise" class="form-label"></label>
+                        <textarea asp-for="IndustryAndExpertise" class="form-control" rows="3" placeholder="Industry focus and domain expertise..."></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header fw-semibold">
+                    <i class="bi bi-person-badge me-1"></i>Role
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label asp-for="Mission" class="form-label"></label>
+                        <textarea asp-for="Mission" class="form-control" rows="3" placeholder="Main mission for this role..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Responsibilities" class="form-label"></label>
+                        <textarea asp-for="Responsibilities" class="form-control" rows="4" placeholder="- Responsibility 1&#10;- Responsibility 2"></textarea>
+                    </div>
+                    <div class="mb-0">
+                        <label asp-for="Collaboration" class="form-label"></label>
+                        <textarea asp-for="Collaboration" class="form-control" rows="3" placeholder="Who this role works with..."></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header fw-semibold">
+                    <i class="bi bi-list-check me-1"></i>Requirements
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label asp-for="MustHaveSkills" class="form-label"></label>
+                        <textarea asp-for="MustHaveSkills" class="form-control" rows="4" placeholder="- Skill 1&#10;- Skill 2"></textarea>
+                    </div>
+                    <div class="mb-0">
+                        <label asp-for="NiceToHaveSkills" class="form-label"></label>
+                        <textarea asp-for="NiceToHaveSkills" class="form-control" rows="3" placeholder="- Bonus skill 1&#10;- Bonus skill 2"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header fw-semibold">
+                    <i class="bi bi-stars me-1"></i>Additional Details
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label asp-for="BenefitsAndDevelopment" class="form-label"></label>
+                        <textarea asp-for="BenefitsAndDevelopment" class="form-control" rows="3" placeholder="Perks, learning budget, growth..."></textarea>
+                    </div>
+                    <div class="mb-0">
+                        <label asp-for="ClientsAndEcosystem" class="form-label"></label>
+                        <textarea asp-for="ClientsAndEcosystem" class="form-control" rows="3" placeholder="Clients, partners, tech ecosystem..."></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 justify-content-end mt-4 pt-3 border-top">
+                <button type="submit" name="downloadImmediately" value="false" class="btn btn-primary">
+                    <i class="bi bi-save me-1"></i>Save
+                </button>
+                <button type="submit" name="downloadImmediately" value="true" class="btn btn-success">
+                    <i class="bi bi-download me-1"></i>Save &amp; Download Markdown
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

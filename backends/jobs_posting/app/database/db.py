@@ -38,6 +38,39 @@ class ApplyOptionModel(Base):
     link = Column(Text)
 
     job = relationship("JobModel", back_populates="apply_options")
+
+
+class EnglishJobModel(Base):
+    __tablename__ = "english_jobs"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    job_id = Column(Text)
+    title = Column(Text)
+    company_name = Column(String(500))
+    location = Column(String(255))
+    via = Column(String(255))
+    share_link = Column(Text)
+    thumbnail = Column(Text)
+    schedule_type = Column(String(100))
+    source_link = Column(Text)
+    description = Column(Text)
+
+    apply_options = relationship(
+        "EnglishApplyOptionModel",
+        back_populates="job",
+        cascade="all, delete-orphan",
+    )
+
+
+class EnglishApplyOptionModel(Base):
+    __tablename__ = "english_apply_options"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    job_table_id = Column(Integer, ForeignKey("english_jobs.id"))
+    title = Column(String(255))
+    link = Column(Text)
+
+    job = relationship("EnglishJobModel", back_populates="apply_options")
     
 
 # 1. Setup your SQL Server connection engine
